@@ -1,6 +1,8 @@
 # Acornsoft BBC Model B Disc Elite (1984) — Native macOS Python & Rust Ports
 
-Standalone, zero-knowledge native macOS implementations of **Ian Bell & David Braben's 1984 Acornsoft BBC Model B Disc Edition of *Elite***, provided in both **Python** ([`PYTHON/`](PYTHON/)) and **Rust** ([`RUST/`](RUST/)) with 100% feature parity:
+A standalone, zero-knowledge native macOS implementation of **Ian Bell & David Braben's legendary 1984 Acornsoft BBC Model B Disc Edition of *Elite***, built from **Mark Moxon's fully documented source code breakdown and disassembly** ([elite.bbcelite.com](https://elite.bbcelite.com/)).
+
+This repository provides complete, standalone ports in both **Python** ([`PYTHON/`](PYTHON/)) and **Rust** ([`RUST/`](RUST/)) with 100% feature parity:
 
 - **Dual Graphics Modes (`F12` Toggle)**:
   - **Authentic 1984 BBC Model B Split-Screen Display**: 256×192 Mode 4 monochrome wireframe viewport + 256×56 Mode 5 4-colour dashboard (3D elliptical scanner with height stalks, 3D compass, shields, 4 energy banks, temperatures, altitude, speed, roll/pitch bars, and missile lock lights), CRT scanlines, and phosphor tints (`CLASSIC`, `GREEN`, `AMBER`).
