@@ -29,7 +29,7 @@ The game is a reconstruction based on Mark Moxon's fully documented disassembly 
 | Release | What | Files |
 |---|---|---|
 | **v2.0** | Native Swift app (this code) | `Elite-v2.0-macOS-arm64.dmg` / `.zip` |
-| **v1.0** | The earlier Python and Rust versions | `Acornsoft-Elite-v1.0.0-macOS.zip` |
+| **v1.0** | The earlier Python and Rust versions | `Elite-v1.0.0-macOS.zip` |
 
 Both are on the [Releases](../../releases) page. The app is ad hoc signed, not notarised: the first time, right-click **Elite.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
 
