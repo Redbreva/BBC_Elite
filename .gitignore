@@ -16,3 +16,11 @@ build/
 target/
 **/*.rs.bk
 Cargo.lock.orig
+
+# Swift
+.build/
+.swiftpm/
+
+# Built app, release packages and the generated icon set
+/Elite.app/
+assets/AppIcon.icns
