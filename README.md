@@ -33,8 +33,6 @@ The game is a reconstruction based on Mark Moxon's fully documented disassembly 
 
 Both are on the [Releases](../../releases) page. The app is ad hoc signed, not notarised: the first time, right-click **Elite.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
 
-A full illustrated guide, `Elite_UserGuide.pdf`, is packed beside the app in the release downloads (from the next release on).
-
 ## What's New in v2.0
 
 - **Native Swift App**: one small app with no Python or Rust runtime; starts instantly and keeps its shape as the window is resized (`Cmd+Ctrl+F` for full screen).
@@ -85,6 +83,12 @@ A full illustrated guide, `Elite_UserGuide.pdf`, is packed beside the app in the
 
 - On the BBC short range chart, the names of close systems can overlap, and names at the right-hand edge are cut off (as in v1.0).
 
+## User Guide
+
+The illustrated user guide, `Elite_UserGuide.pdf`, is packed beside the app in the release downloads (from the next release on).
+
+It is built from `docs/guide/Elite_UserGuide.md` by `python3 docs/guide/build_guide.py` (it needs `wordcraft-cli`, and Swift to check the page layout). Edit the Markdown, not the PDF: the PDF is not kept in the repository, and `./package_release.sh` rebuilds it.
+
 ## Building & Testing
 
 ```zsh
@@ -96,3 +100,14 @@ open ~/Developer/Builds/BBC_Elite/Elite.app
 Everything is built outside the repository, in `~/Developer/Builds/BBC_Elite/` (set `ELITE_BUILD_DIR` to change it), so nothing is built inside iCloud Drive. `./package_release.sh 2.0` builds the release `.dmg` and `.zip` in `dist/` there. `EliteApp --snapshot <dir>` renders the gallery screenshots above, and `EliteApp --trace <dir>` writes the scripted game and galaxy logs used to check the Swift version against Rust.
 
 The v1.0 Python and Rust source is kept at the [`v1.0.0`](../../tree/v1.0.0) tag.
+
+## Project Structure
+
+| Path | What |
+|---|---|
+| `Sources/EliteCore/` | The game: ships and their data, flight, the galaxy, the commander, the BBC renderer and font, sound, the function-key strip and the scripted trace (`Trace.swift`) |
+| `Sources/EliteApp/` | The Mac app: window, Core Graphics canvas, keyboard and controllers, `--snapshot` |
+| `Tests/EliteCoreTests/` | The tests |
+| `assets/` | The app icon |
+| `docs/` | The gallery pictures, and `guide/` (the user guide's source) |
+| `bundle_app.sh`, `run_tests.sh`, `package_release.sh` | Build the app, run the tests, make the release downloads |
