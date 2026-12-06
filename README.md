@@ -33,7 +33,7 @@ The game is a reconstruction based on Mark Moxon's fully documented disassembly 
 
 Both are on the [Releases](../../releases) page. The app is ad hoc signed, not notarised: the first time, right-click **Elite.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
 
-A full illustrated guide is in [`Elite_UserGuide.docx`](Elite_UserGuide.docx).
+A full illustrated guide, `Elite_UserGuide.pdf`, is packed beside the app in the release downloads (from the next release on).
 
 ## What's New in v2.0
 
