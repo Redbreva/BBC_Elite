@@ -1,6 +1,6 @@
 ---
 title: Elite
-subtitle: macOS Native Edition, version 2.0
+subtitle: macOS Native Edition, version 2.1
 cover: ../04_bbc_combat.png
 cover_alt: Combat on the BBC screen
 palette: 212121 616161 EEEEEE
@@ -21,7 +21,7 @@ The **Disc Edition** added more ships, docking computers, missions and the tradi
 
 ## This Edition
 
-This version is a reconstruction based on Mark Moxon’s fully documented disassembly of the original 6502 code (elite.bbcelite.com). The galaxy and market generators reproduce the original seeds and tables exactly, so Lave, Diso, Leesti and Zaonce are all where they should be, with their original descriptions. Earlier Python and Rust versions were released as v1.0; v2.0 is a native Mac app, checked frame for frame against the Rust version.
+This version is a reconstruction based on Mark Moxon’s fully documented disassembly of the original 6502 code (elite.bbcelite.com). The galaxy and market generators reproduce the original seeds and tables exactly, so Lave, Diso, Leesti and Zaonce are all where they should be, with their original descriptions. Earlier Python and Rust versions were released as v1.0; v2.0 is a native Mac app, checked frame for frame against the Rust version, and v2.1 gives the Hi-Res display a new dashboard and screens.
 
 \pagebreak
 
@@ -39,10 +39,13 @@ This version is a reconstruction based on Mark Moxon’s fully documented disass
 | ![Short Range Chart](../09_bbc_short_chart.png) | ![Data on System](../10_hires_system_data.png) | ![Ship Lab](../11_hires_lab.png) |
 |---|---|---|
 
+| ![Commander Status (Hi-Res)](../12_hires_status.png) | ![Buy Cargo (Hi-Res)](../13_hires_market.png) |
+|---|---|
+
 # Getting Started
 
 ## Installing
-1. Download **Elite-v2.0-macOS-arm64.dmg** (or the **.zip**) from the GitHub Releases page.
+1. Download **Elite-v2.1-macOS-arm64.dmg** (or the **.zip**) from the GitHub Releases page.
 2. Open the .dmg and drag **Elite** onto **Applications**.
 3. The app is signed for this Mac but not notarised by Apple. The first time, **right-click Elite and choose Open**, then confirm. If macOS still refuses, open **System Settings › Privacy & Security** and click **Open Anyway**.
 
@@ -50,7 +53,7 @@ Elite needs macOS 14 (Sonoma) or later on an Apple Silicon Mac.
 
 ## The Screen
 
-The window shows the game with the **function-key strip** underneath. The strip shows what each key does — the first four change between docked and in flight — and every button can be clicked as well as pressed. Resize the window freely (the picture keeps its shape) or press **Cmd+Ctrl+F** for full screen. **`** (the key left of 1) hides or shows the strip.
+The window shows the game with the **function-key strip** underneath. The strip shows what each key does — the first four change between docked and in flight — and every button can be clicked as well as pressed. The key for the screen you are on is blue, and so is **F12** while Hi-Res is on. Resize the window freely (the picture keeps its shape) or press **Cmd+Ctrl+F** for full screen. **`** (the key left of 1) hides or shows the strip.
 
 The game opens on the title page with the ships of Elite turning past. Press **Space** to launch as Commander Jameson, or **Y** to load a saved Commander.
 
@@ -126,16 +129,22 @@ Connect a controller by Bluetooth or USB before or during play; a banner confirm
 
 The controller rumbles when you are hit, when you destroy a ship, when you fire a missile or set off an energy bomb, and when you launch, dock or hyperspace.
 
+\pagebreak
+
 # Playing Elite
 
 ## Trading
 
 ![Buying cargo at Lave](../06_bbc_market.png)
 
-Every system has a market. Prices depend on the system’s **economy**: agricultural worlds sell food and textiles cheaply and pay well for machinery, computers and luxuries; industrial worlds are the other way round. Station stock is limited (the **AVAIL** column), and prices and stock change a little each time you dock.
+Every system has a market. Prices depend on the system’s **economy**: agricultural worlds sell food and textiles cheaply and pay well for machinery, computers and luxuries; industrial worlds are the other way round. Station stock is limited (the **AVAIL** column, **AVAILABLE** in Hi-Res), and prices and stock change a little each time you dock.
 1. Press **2** to buy. Your cash and free hold space are shown at the top.
 2. Press **6** for the short range chart and move the cursor (arrow keys or the stick) to a system within range. **7** shows its economy, government and tech level.
 3. Launch, hyperspace there, dock and press **3** to sell.
+
+In Hi-Res the trading screens use the full width, and Slaves, Narcotics and Firearms are named in red, as the goods the original game treats as contraband. In this version, carrying them does not change your legal status.
+
+![Buy Cargo in Hi-Res](../13_hires_market.png)
 
 Gold, platinum and gem-stones are traded by the kilogram; everything else by the tonne. Your hold takes 20 tonnes, or 35 with a large cargo bay.
 
@@ -157,21 +166,25 @@ Now and then a jump goes wrong and you arrive in **witchspace**, between the sta
 
 ![Three pirates ahead](../03_hires_combat.png)
 
-The **scanner** in the middle of the dashboard shows ships around you as dots with stalks showing their height above or below you. Line a ship up in the sights and press **A** to fire. Lasers heat up when used for long; watch the **LT** bar.
+The **scanner** in the middle of the dashboard shows ships around you as dots with stalks showing their height above or below you. Line a ship up in the sights and press **A** to fire. Lasers heat up when used for long; watch the **LT** bar (**LASER TEMP** in Hi-Res).
 
 For missiles, press **T** to arm one; when a ship is in the sights the missile locks on, and **M** fires it. If a missile is fired at you, **E** (with an E.C.M. system fitted) destroys it. The energy bomb destroys every ship nearby.
 
-Shields (**FS** and **AS**) take the first hits, then the energy banks. If they run out the game is over, unless you fit an **escape capsule** and press **Esc** in time.
+Shields (**FS** and **AS**, or **FORE SHIELD** and **AFT SHIELD** in Hi-Res) take the first hits, then the energy banks. If they run out the game is over, unless you fit an **escape capsule** and press **Esc** in time.
 
 ## Docking
 
-Fly back to the station: the **S** on the dashboard lights when you are in its safe zone. Approach the slot face-on, matching the station’s spin. With a **docking computer** fitted, press **C** in the safe zone to let it fly you in, or **C** again to dock at once.
+Fly back to the station: the **S** on the BBC dashboard, or the **SAFE** lamp in Hi-Res, lights when you are in its safe zone. Approach the slot face-on, matching the station’s spin. With a **docking computer** fitted, press **C** in the safe zone to let it fly you in, or **C** again to dock at once.
 
 ## Missions
 
 Two of the original missions are here. Once you have 128 kills, while in the first or second galaxy, the Navy asks you to destroy a stolen prototype **Constrictor** (a pulse laser will not hurt it). With 650 kills you may be asked to carry secret **Thargoid battle plans**, which earns you a Naval Energy Unit.
 
-Your legal status is on the status screen (**9**). Firing on the space station, traders or the police makes you an offender, and police Vipers will come after you; it clears slowly as you dock.
+Your legal status is on the status screen (**9**), which in Hi-Res also shows your Cobra Mk III turning beside your details and equipment.
+
+![Commander status in Hi-Res](../12_hires_status.png)
+
+Firing on the space station, traders or the police makes you an offender, and police Vipers will come after you; it clears slowly as you dock.
 
 ## Saving and Loading
 
@@ -185,7 +198,7 @@ Saves are kept in `~/Library/Application Support/Elite/saves/`; **View › Show 
 
 **F12** switches between the two displays at any time.
 - **BBC mode** reproduces the original screen: a 256×192 Mode 4 space view above a Mode 5 four-colour dashboard, drawn with CRT scanlines. The phosphor colour can be **Classic**, **Green** or **Amber** (View menu, or the Ship Lab).
-- **Hi-Res** redraws everything as smooth vectors and text at 1024×992.
+- **Hi-Res** redraws everything as smooth vectors and text at 1024×992. Its dashboard spells out every reading (**FORE SHIELD**, **FUEL**, **CABIN TEMP**, **SPEED**, **ROLL**, **DIVE/CLIMB**, **ENERGY 1**–**4**…) on bars marked in tenths, with **ECM**, **SAFE** and **DOCK** lamps and a compass that says whether it points to the station or the planet. Its scanner is a solid platform seen from above and behind, with a grid and range rings: each ship stands on a stalk above or below the plate, with a shadow where the stalk meets it, and ships further away are drawn smaller. The title page shows the ships as solid grey models, and Data on System shows the planet turning.
 
 | ![BBC Mode](../04_bbc_combat.png) | ![Hi-Res](../03_hires_combat.png) | ![Amber Phosphor](../05_bbc_amber.png) |
 |---|---|---|
@@ -204,7 +217,18 @@ The game runs at a smooth **60 frames a second**, or the BBC Micro’s authentic
 
 Synthesised BBC-style sounds for the lasers (a different note for each type), explosions, hits on your shields, missiles, the E.C.M., hyperspace, scooping and docking.
 
-# What’s New in v2.0
+\pagebreak
+
+# What’s New in v2.1
+- **A new Hi-Res dashboard**: full-word labels, bars marked in tenths, **ECM**, **SAFE** and **DOCK** lamps, and a solid 3D scanner with a perspective grid and shadows under the ships.
+- **Hi-Res screens**: full-width trading and equipment tables in larger type, with illegal goods in red; large label-and-value pages for Data on System, Status and Inventory, with a turning planet and your own Cobra Mk III.
+- **Hi-Res title page**: solid, shaded ships behind larger title text.
+- **The title page** no longer lists the TAB, F10 and F12 keys: they are on the strip.
+- **The function-key strip** matches the other games: red bevelled keys, with the current screen and Hi-Res in blue.
+
+The BBC display is unchanged.
+
+# What Was New in v2.0
 - **Native Mac app** in place of the v1.0 Python and Rust versions: one small app, no runtime to install.
 - **Checked against v1.0**: a scripted 1,900-frame game gives an identical record and screen from both versions, and all 2,048 worlds match.
 - **Commander saves** live in `~/Library/Application Support/Elite/saves/`, so the app can be kept anywhere.

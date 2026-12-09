@@ -71,6 +71,23 @@ final class CGCanvas: Canvas {
         ctx.fillPath()
     }
 
+    func fillRadialGradient(center: Pt, radius: Double, focus: Pt, stops: [(Double, RGB)]) {
+        guard radius > 0, stops.count >= 2,
+              let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+                                 colors: stops.map { CGCanvas.color($0.1) } as CFArray,
+                                 locations: stops.map { CGFloat($0.0) }) else { return }
+        let disc = CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)
+        ctx.saveGState()
+        ctx.addEllipse(in: disc)
+        ctx.clip()
+        // From the focus out to a circle that just covers the disc, so the rim gets the last colour.
+        let reach = radius + hypot(focus.x - center.x, focus.y - center.y)
+        ctx.drawRadialGradient(g, startCenter: CGPoint(x: focus.x, y: focus.y), startRadius: 0,
+                               endCenter: CGPoint(x: focus.x, y: focus.y), endRadius: reach,
+                               options: [.drawsAfterEndLocation])
+        ctx.restoreGState()
+    }
+
     private static var fontCache: [Int: NSFont] = [:]
 
     /// Menlo, the Mac's nearest relative of egui's built-in monospace font (Hack).

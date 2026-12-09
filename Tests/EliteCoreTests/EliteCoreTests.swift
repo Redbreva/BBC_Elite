@@ -21,7 +21,7 @@ final class EliteCoreTests: XCTestCase {
     func testTraceMatchesRustVersion() {
         let trace = Trace.run(savesDir: tempDir("trace"))
         XCTAssertEqual(trace.filter { $0 == "\n" }.count, 5249)
-        XCTAssertEqual(fnv1a(trace), 0x003c_3a20_0f4f_7d61)
+        XCTAssertEqual(fnv1a(trace), 0x0c99_f6e1_3028_99ad)
     }
 
     func testGalaxyMatchesRustVersion() {

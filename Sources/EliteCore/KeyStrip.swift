@@ -38,42 +38,61 @@ public enum FunctionKeyStrip {
         }
     }
 
-    /// Button under a point in 1024-wide logical coordinates (the strip starts at y = 992).
-    public static func button(atX lx: Double, y ly: Double) -> Int? {
-        if !(0 ... 1024).contains(lx) || !(992 ... 992 + height).contains(ly) { return nil }
-        let idx = Int((lx / (1024.0 / Double(count))).rounded(.down))
-        return idx < count ? idx : nil
+    /// Where button `i` sits in a strip drawn in `strip`: twelve keys across, as in Manic Miner and Sentinel.
+    public static func buttonRect(_ strip: Rect, _ i: Int) -> Rect {
+        let s = strip.w / 1024.0
+        let margin = 8 * s, gap = 4 * s
+        let bw = (strip.w - 2 * margin - gap * Double(count - 1)) / Double(count)
+        return Rect(strip.x + margin + Double(i) * (bw + gap), strip.y + 6 * s, bw, strip.h - 12 * s)
     }
 
+    /// Button under a point in 1024-wide logical coordinates (the strip starts at y = 992).
+    public static func button(atX lx: Double, y ly: Double) -> Int? {
+        let strip = Rect(0, 992, 1024, height)
+        for i in 0 ..< count {
+            let r = buttonRect(strip, i)
+            if lx >= r.x && lx < r.right && ly >= r.y && ly < r.bottom { return i }
+        }
+        return nil
+    }
+
+    /// The strip in the style of Manic Miner and Sentinel: red bevelled keys on a dark bar. The key in
+    /// use (the screen showing, or Hi-Res when it is on) is blue.
     public static func render(_ canvas: Canvas, rect: Rect, scale: Double, docked: Bool, screen: String,
                               view: ViewDir, hires: Bool, hover: Int?) {
-        canvas.fillRect(rect, color: RGB(16, 17, 22), corner: 0)
-        canvas.line(Pt(rect.x, rect.y), Pt(rect.right, rect.y), width: 1 * scale, color: RGB(70, 75, 95))
+        let s = max(rect.w / 1024.0, 0.25)
+        canvas.fillRect(rect, color: RGB(28, 26, 24), corner: 0)
+        canvas.line(Pt(rect.x, rect.y), Pt(rect.right, rect.y), width: max(2 * s, 1), color: RGB(110, 98, 82))
         let active = activeIndex(screen: screen, view: view)
-        let bw = rect.w / Double(count)
         for (i, (fk, nk, lines)) in specs(docked: docked, hires: hires).enumerated() {
-            let bx = rect.x + Double(i) * bw
-            let w = (rect.x + Double(i + 1) * bw) - bx
-            let br = Rect(bx + 1 * scale, rect.y + 3 * scale, w - 2 * scale, rect.h - 6 * scale)
-            let isActive = i == active, isHover = i == hover
-            let (bg, border): (RGB, RGB) = isActive ? (RGB(34, 38, 52), RGB(235, 195, 65))
-                : isHover ? (RGB(28, 30, 42), RGB(130, 140, 170)) : (RGB(21, 22, 29), RGB(46, 49, 62))
-            let corner = (3 * scale).rounded()
-            canvas.fillRect(br, color: bg, corner: corner)
-            canvas.strokeRect(br, width: 1 * scale, color: border, corner: corner)
-
-            let fCol = fk.hasPrefix("F") ? RGB(175, 80, 80) : RGB(110, 130, 170)
-            let fr = canvas.text(fk, at: Pt(br.x + 5 * scale, br.y + 4 * scale), size: 12 * scale, color: fCol, align: .leftTop)
-            if !nk.isEmpty {
-                let sr = canvas.text("/", at: Pt(fr.right + 2 * scale, br.y + 4 * scale), size: 12 * scale, color: RGB(80, 85, 105), align: .leftTop)
-                canvas.text(nk, at: Pt(sr.right + 2 * scale, br.y + 4 * scale), size: 12 * scale,
-                            color: isActive ? RGB(255, 235, 100) : RGB(230, 230, 240), align: .leftTop)
+            let r = buttonRect(rect, i)
+            let hovered = i == hover
+            let on = i == active || (i == count - 1 && hires)
+            let base: RGB, top: RGB, bottom: RGB
+            if on {
+                base = hovered ? RGB(64, 158, 228) : RGB(44, 132, 200)
+                top = RGB(110, 195, 255); bottom = RGB(20, 68, 115)
+            } else {
+                base = hovered ? RGB(218, 52, 34) : RGB(186, 36, 22)
+                top = hovered ? RGB(248, 108, 86) : RGB(225, 76, 56); bottom = RGB(112, 16, 10)
             }
-            let lc = isActive ? RGB(255, 235, 120) : isHover ? RGB(255, 255, 255) : RGB(220, 220, 230)
-            let spacing = 13 * scale
-            let startY = br.y + 20 * scale + ((br.h - 20 * scale) - Double(lines.count) * spacing) * 0.5
-            for (j, l) in lines.enumerated() {
-                canvas.text(l, at: Pt(br.centerX, startY + (Double(j) + 0.5) * spacing), size: 11.5 * scale, color: lc, align: .centerCenter)
+            let bevel = max(2 * s, 1)
+            canvas.fillRect(Rect(r.x - s, r.y - s, r.w + 2 * s, r.h + 2 * s), color: RGB(12, 10, 10), corner: 4 * s)
+            canvas.fillRect(r, color: base, corner: 4 * s)
+            canvas.line(Pt(r.x + 2 * s, r.y + s), Pt(r.right - 2 * s, r.y + s), width: bevel, color: top)
+            canvas.line(Pt(r.x + 2 * s, r.bottom - 2 * s), Pt(r.right - 2 * s, r.bottom - 2 * s), width: bevel, color: bottom)
+
+            let label = nk.isEmpty ? fk : "\(fk)/\(nk)"
+            canvas.text(label, at: Pt(r.centerX, r.y + 4 * s), size: 11 * s, color: RGB(255, 240, 185), align: .centerTop)
+            if i == count - 1 {
+                // F12: the title, and whether Hi-Res is on, as Manic Miner shows it
+                canvas.text("HI-RES", at: Pt(r.centerX, r.y + 19 * s), size: 10 * s, color: RGB(255, 255, 255), align: .centerTop)
+                canvas.text(hires ? "ON" : "OFF", at: Pt(r.centerX, r.y + 33 * s), size: 10 * s, color: RGB(255, 228, 110), align: .centerTop)
+                continue
+            }
+            for (j, l) in lines.prefix(2).enumerated() {
+                canvas.text(l.uppercased(), at: Pt(r.centerX, r.y + (19 + 14 * Double(j)) * s), size: 10 * s,
+                            color: RGB(255, 255, 255), align: .centerTop)
             }
         }
     }

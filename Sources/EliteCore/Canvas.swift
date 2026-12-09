@@ -29,6 +29,8 @@ public protocol Canvas: AnyObject {
     func fillCircle(_ c: Pt, radius: Double, color: RGB)
     func strokeCircle(_ c: Pt, radius: Double, width: Double, color: RGB)
     func fillPolygon(_ pts: [Pt], color: RGB)
+    /// A disc filled with a smooth radial gradient: `stops` run from the focus (0) out to the rim (1).
+    func fillRadialGradient(center: Pt, radius: Double, focus: Pt, stops: [(Double, RGB)])
     /// Monospaced text; returns the drawn rectangle.
     @discardableResult func text(_ s: String, at p: Pt, size: Double, color: RGB, align: TextAlign) -> Rect
     func pushClip(_ r: Rect)
@@ -44,6 +46,7 @@ public final class NullCanvas: Canvas {
     public func fillCircle(_ c: Pt, radius: Double, color: RGB) {}
     public func strokeCircle(_ c: Pt, radius: Double, width: Double, color: RGB) {}
     public func fillPolygon(_ pts: [Pt], color: RGB) {}
+    public func fillRadialGradient(center: Pt, radius: Double, focus: Pt, stops: [(Double, RGB)]) {}
     public func text(_ s: String, at p: Pt, size: Double, color: RGB, align: TextAlign) -> Rect {
         Rect(p.x, p.y, Double(s.count) * size * 0.6, size)
     }

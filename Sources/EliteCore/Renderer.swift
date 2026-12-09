@@ -466,103 +466,460 @@ public final class Renderer {
         fb.line(tx + 1, y, tx + 1, y + 4, colYellow)
     }
 
+    // The Hi-Res dashboard: full-word labels, graduated bars, labelled lamps, and the scanner as a
+    // solid platform seen from above and behind (a perspective grid, range rings and a thick front edge).
+    // Laid out on the 1024-wide picture: left panel 0-300, scanner 302-722, right panel 724-1024.
+
+    static let dashLabel = RGB(255, 90, 72), dashEdge = RGB(138, 32, 24), dashTick = RGB(58, 16, 12)
+
+    /// A point on the scanner's plane (u across, w forward, both -1...1) in picture units; dy drops it.
+    static func scanPoint(_ u: Double, _ w: Double, _ dy: Double = 0) -> (Double, Double) {
+        let d = 1 + 0.22 * w
+        return (512 + 192 * u / d, Renderer.hiDashY + 98 - 71 * w / d + dy)
+    }
+
+    static func scanCircle(_ r: Double, _ dy: Double = 0, n: Int = 96) -> [(Double, Double)] {
+        (0 ..< n).map { i in
+            let a = 2 * Double.pi * Double(i) / Double(n)
+            return scanPoint(r * sin(a), r * cos(a), dy)
+        }
+    }
+
+    static func scanLine(_ a: (Double, Double), _ b: (Double, Double), n: Int = 16) -> [(Double, Double)] {
+        (0 ... n).map { i in
+            let t = Double(i) / Double(n)
+            return scanPoint(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
+        }
+    }
+
+    /// The scanner's fixed lines, worked out once.
+    static let scanGrid: [[(Double, Double)]] = {
+        var lines: [[(Double, Double)]] = []
+        for k in [-0.75, -0.5, -0.25, 0.25, 0.5, 0.75] {
+            let h = (1 - k * k).squareRoot()
+            lines.append(Renderer.scanLine((k, -h), (k, h)))
+            lines.append(Renderer.scanLine((-h, k), (h, k)))
+        }
+        return lines
+    }()
+
+    func polyline(_ pts: [(Double, Double)], width: Double, color: RGB, closed: Bool = false) {
+        guard pts.count > 1 else { return }
+        let c = tint(color)
+        for i in 1 ..< pts.count { canvas.line(mp(pts[i - 1].0, pts[i - 1].1), mp(pts[i].0, pts[i].1), width: width, color: c) }
+        if closed { canvas.line(mp(pts[pts.count - 1].0, pts[pts.count - 1].1), mp(pts[0].0, pts[0].1), width: width, color: c) }
+    }
+
+    func dashText(_ t: String, _ hx: Double, _ hy: Double, size: Double, _ c: RGB, center: Bool = false) {
+        canvas.text(t, at: mp(hx, hy), size: size * s, color: tint(c), align: center ? .centerTop : .leftTop)
+    }
+
+    /// A labelled bar with tick marks every tenth.
+    func dashBar(_ label: String, _ x: Double, _ rowY: Double, _ ratio0: Double, _ fill: RGB) {
+        let hair = max(1 * s, 1)
+        dashText(label, x, rowY + 3, size: 14, Renderer.dashLabel)
+        let bx = x + 112, by = rowY + 4, bw = 160.0, bh = 14.0
+        for k in 1 ..< 10 {
+            let tx = bx + bw * Double(k) / 10
+            canvas.line(mp(tx, by + 1), mp(tx, by + bh - 1), width: hair, color: tint(Renderer.dashTick))
+        }
+        let ratio = min(max(ratio0, 0), 1)
+        if ratio * (bw - 2) > 0.5 { canvas.fillRect(mr(bx + 1, by + 1, ratio * (bw - 2), bh - 2), color: tint(fill), corner: 0) }
+        canvas.strokeRect(mr(bx, by, bw, bh), width: hair, color: tint(Renderer.dashEdge), corner: 0)
+    }
+
+    /// ROLL and DIVE/CLIMB: a centred track with a yellow marker.
+    func dashDial(_ label: String, _ x: Double, _ rowY: Double, _ v: Double) {
+        dashText(label, x, rowY + 3, size: 14, Renderer.dashLabel)
+        let bx = x + 112, mid = rowY + 11
+        canvas.fillRect(mr(bx, mid - 1, 160, 2), color: tint(Renderer.dashEdge), corner: 0)
+        canvas.fillRect(mr(bx + 79, rowY + 5, 2, 12), color: tint(Renderer.dashEdge), corner: 0)
+        canvas.fillRect(mr(bx + 78 + min(max(v, -1), 1) * 76, rowY + 4, 4, 14), color: tint(colYellow), corner: 0)
+    }
+
+    func dashLamp(_ name: String, _ x: Double, on: Bool, _ c: RGB) {
+        let r = mr(x, Renderer.hiDashY + 10, 44, 16)
+        let dim = RGB(UInt8(Double(c.r) * 0.22), UInt8(Double(c.g) * 0.22), UInt8(Double(c.b) * 0.22))
+        canvas.fillRect(r, color: tint(on ? dim : RGB(17, 17, 17)), corner: 3 * s)
+        canvas.strokeRect(r, width: max(1 * s, 1), color: tint(on ? c : RGB(68, 68, 68)), corner: 3 * s)
+        canvas.text(name, at: mp(x + 22, Renderer.hiDashY + 18), size: 10 * s, color: tint(on ? c : RGB(102, 102, 102)), align: .centerCenter)
+    }
+
     func dashboardHi(_ b: SpaceBubble, _ cmdr: Commander) {
         let y0 = Renderer.hiDashY, w = Renderer.hiW, h = Renderer.hiDashH
-        let thick = max(2 * s, 1), hair = max(1 * s, 1)
-        let dash = mr(0, y0, w, h)
-        canvas.fillRect(dash, color: colBlack, corner: 0)
-        canvas.strokeRect(dash, width: thick, color: tint(colWhite), corner: 0)
-        canvas.line(mp(256, y0), mp(256, y0 + h), width: thick, color: tint(colWhite))
-        canvas.line(mp(768, y0), mp(768, y0 + h), width: thick, color: tint(colWhite))
+        let thick = max(2 * s, 1)
+        canvas.fillRect(mr(0, y0, w, h), color: colBlack, corner: 0)
+        canvas.strokeRect(mr(0, y0, w, h), width: thick, color: tint(colWhite), corner: 0)
+        canvas.line(mp(301, y0), mp(301, y0 + h), width: thick, color: tint(colWhite))
+        canvas.line(mp(723, y0), mp(723, y0 + h), width: thick, color: tint(colWhite))
 
-        let specs: [(String, Double, Double, Bool, Bool, RGB?)] = [
-            ("FS", y0 + 14, b.frontShield / 255, true, false, nil),
-            ("AS", y0 + 42, b.aftShield / 255, true, false, nil),
-            ("FU", y0 + 70, Double(cmdr.fuelTenths) / 70, false, false, colYellow),
-            ("CT", y0 + 98, b.cabinTemp / 255, false, true, nil),
-            ("LT", y0 + 126, b.laserTemp / 255, false, true, nil),
-            ("AL", y0 + 154, b.altitude / 255, true, false, nil),
+        // Left panel
+        let rows = (0 ..< 7).map { y0 + 11 + Double($0) * 28 }
+        let left: [(String, Double, Bool, Bool, RGB?)] = [
+            ("FORE SHIELD", b.frontShield / 255, true, false, nil),
+            ("AFT SHIELD", b.aftShield / 255, true, false, nil),
+            ("FUEL", Double(cmdr.fuelTenths) / 70, false, false, colYellow),
+            ("CABIN TEMP", b.cabinTemp / 255, false, true, nil),
+            ("LASER TEMP", b.laserTemp / 255, false, true, nil),
+            ("ALTITUDE", b.altitude / 255, true, false, nil),
         ]
-        for (label, gy, val, warnLow, warnHigh, fixed) in specs {
-            textHi(label, 16, gy - 2, colRed)
+        for (i, (label, val, warnLow, warnHigh, fixed)) in left.enumerated() {
             let ratio = min(max(val, 0), 1)
-            canvas.strokeRect(mr(64, gy, 176, 18), width: hair, color: tint(colDarkRed), corner: 0)
-            let fw = ratio * 172
-            if fw > 0.5 {
-                let c = fixed ?? ((warnLow && ratio < 0.28) || (warnHigh && ratio > 0.75) ? colRed : colYellow)
-                canvas.fillRect(mr(66, gy + 2, fw, 14), color: tint(c), corner: 0)
-            }
+            let c = fixed ?? ((warnLow && ratio < 0.28) || (warnHigh && ratio > 0.75) ? colRed : colYellow)
+            dashBar(label, 14, rows[i], ratio, c)
         }
-        textHi("M", 18, y0 + 182, colYellow)
+        dashText("MISSILES", 14, rows[6] + 3, size: 14, Renderer.dashLabel)
         for m in 0 ..< 4 {
-            let mx = 64 + Double(m) * 44, my = y0 + 184
-            canvas.strokeRect(mr(mx, my, 36, 22), width: hair, color: tint(colDarkRed), corner: 0)
-            if m < cmdr.missiles {
-                canvas.fillRect(mr(mx + 2, my + 2, 32, 18), color: tint(missileColour(m, cmdr, b)), corner: 0)
+            let r = mr(126 + Double(m) * 42, rows[6] + 4, 36, 14)
+            if m < cmdr.missiles { canvas.fillRect(r, color: tint(missileColour(m, cmdr, b)), corner: 6 * s) }
+            canvas.strokeRect(r, width: max(1 * s, 1), color: tint(Renderer.dashEdge), corner: 6 * s)
+        }
+
+        // Right panel
+        dashBar("SPEED", 738, rows[0], b.speed / SpaceBubble.maxSpeed, colYellow)
+        dashDial("ROLL", 738, rows[1], b.rollRate)
+        dashDial("DIVE/CLIMB", 738, rows[2], b.pitchRate)
+        for i in 0 ..< 4 {
+            let fill = min(max((b.energy - Double(3 - i) * 64) / 64, 0), 1)
+            dashBar("ENERGY \(i + 1)", 738, rows[3 + i], fill, (i < 3 || fill > 0.35) ? colYellow : colRed)
+        }
+
+        // Scanner: the platform's thick front edge, shaded from mid red to near black
+        let depth = 15.0, steps = 6
+        let n = 96
+        let front = (0 ... n).filter { cos(2 * Double.pi * Double($0) / Double(n)) <= 0.02 }
+        func arc(_ dy: Double) -> [(Double, Double)] {
+            front.map { i in
+                let a = 2 * Double.pi * Double(i) / Double(n)
+                return Renderer.scanPoint(sin(a), cos(a), dy)
             }
         }
-        if b.ecmTimer > 0 { textHi("E", 272, y0 + 14, colYellow) }
-        if b.inSafeZone { textHi("S", 272, y0 + 180, colGreen) }
-        else if b.dockingComputerOn { textHi("C", 272, y0 + 180, colYellow) }
-
-        let ccx = 716.0, ccy = y0 + 44, cr = 28.0
-        canvas.strokeCircle(mp(ccx, ccy), radius: cr * s, width: max(1.4 * s, 1), color: tint(colWhite))
-        let tick = tint(RGB(100, 100, 100))
-        canvas.line(mp(ccx - 4, ccy), mp(ccx + 4, ccy), width: hair, color: tick)
-        canvas.line(mp(ccx, ccy - 4), mp(ccx, ccy + 4), width: hair, color: tick)
-        let t = Renderer.normalizeSafe(b.station?.pos ?? b.planetPos)
-        let dot = mp(ccx + t.x * (cr - 6), ccy - t.y * (cr - 6))
-        if t.z >= 0 { canvas.fillCircle(dot, radius: 4 * s, color: tint(colYellow)) }
-        else { canvas.strokeCircle(dot, radius: 5 * s, width: thick, color: tint(colGreen)) }
-
-        let scx = 512.0, scy = y0 + 124, srx = 216.0, sry = 76.0
-        let red = tint(colRed), rw = max(1.4 * s, 1)
-        for i in 0 ..< 96 {
-            let a0 = Double(i) * 2 * Double.pi / 96, a1 = Double(i + 1) * 2 * Double.pi / 96
-            canvas.line(mp(scx + srx * cos(a0), scy + sry * sin(a0)), mp(scx + srx * cos(a1), scy + sry * sin(a1)), width: rw, color: red)
+        for k in 0 ..< steps {
+            let t = Double(k) / Double(steps - 1)
+            let c = RGB(UInt8(122 - 96 * t), UInt8(26 - 21 * t), UInt8(16 - 12 * t))
+            let top = arc(depth * Double(k) / Double(steps)), bot = arc(depth * Double(k + 1) / Double(steps))
+            canvas.fillPolygon((top + bot.reversed()).map { mp($0.0, $0.1) }, color: tint(c))
         }
-        canvas.line(mp(scx, scy), mp(scx - srx * 0.6, scy - sry * 0.8), width: rw, color: red)
-        canvas.line(mp(scx, scy), mp(scx + srx * 0.6, scy - sry * 0.8), width: rw, color: red)
-        canvas.line(mp(scx - srx, scy), mp(scx + srx, scy), width: rw, color: red)
+        polyline(arc(depth), width: max(1 * s, 1), color: RGB(130, 20, 16))
+        // The surface: a glow, warmest in the middle
+        for k in 0 ..< 10 {
+            let t = Double(k) / 9
+            let c = RGB(UInt8(10 + 48 * t), UInt8(1 + 12 * t), UInt8(1 + 7 * t))
+            canvas.fillPolygon(Renderer.scanCircle(1 - 0.78 * t).map { mp($0.0, $0.1) }, color: tint(c))
+        }
+        let hair = max(1 * s, 1)
+        for l in Renderer.scanGrid { polyline(l, width: hair, color: RGB(74, 18, 12)) }
+        polyline(Renderer.scanLine((0, -1), (0, 1)), width: hair, color: RGB(110, 26, 18))
+        polyline(Renderer.scanLine((-1, 0), (1, 0)), width: hair, color: RGB(110, 26, 18))
+        polyline(Renderer.scanCircle(1.0 / 3), width: hair, color: RGB(138, 32, 24), closed: true)
+        polyline(Renderer.scanCircle(2.0 / 3), width: hair, color: RGB(138, 32, 24), closed: true)
+        polyline(Renderer.scanCircle(1), width: max(1.4 * s, 1), color: RGB(192, 24, 24), closed: true)
+        polyline(arc(0), width: max(2 * s, 1), color: RGB(255, 90, 64))
+        let cone = 52.0 * Double.pi / 180, rw = max(1.4 * s, 1)
+        polyline(Renderer.scanLine((0, 0), (-sin(cone), cos(cone))), width: rw, color: colRed)
+        polyline(Renderer.scanLine((0, 0), (sin(cone), cos(cone))), width: rw, color: colRed)
+        let o = Renderer.scanPoint(0, 0)
+        canvas.fillPolygon([mp(o.0 - 6, o.1 + 4), mp(o.0, o.1 - 8), mp(o.0 + 6, o.1 + 4)], color: tint(RGB(230, 230, 230)))
+
+        // Contacts: a shadow on the plate, a stalk up (or down) to the marker; further ones smaller
         let range = 2800.0
         for ship in b.ships {
-            var sx = min(max(ship.pos.x / range, -1), 1)
-            var sz = min(max(ship.pos.z / range, -1), 1)
-            let sy = min(max(ship.pos.y / (range * 0.6), -1), 1)
-            let mag = hypot(sx, sz)
-            if mag > 0.95 { sx = sx / mag * 0.95; sz = sz / mag * 0.95 }
-            let bx = scx + sx * (srx - 16), by = scy - sz * (sry - 12)
-            let hy = min(max(by - sy * 54, y0 + 12), y0 + h - 12)
-            let c = tint(scannerColour(ship))
-            canvas.line(mp(bx, by), mp(bx, hy), width: thin, color: c)
-            canvas.fillRect(mr(bx - 1.5, by - 1.5, 3, 3), color: c, corner: 0)
+            var u = min(max(ship.pos.x / range, -1), 1)
+            var fw = min(max(ship.pos.z / range, -1), 1)
+            let up = min(max(ship.pos.y / (range * 0.6), -1), 1)
+            let mag = hypot(u, fw)
+            if mag > 0.95 { u = u / mag * 0.95; fw = fw / mag * 0.95 }
+            let base = Renderer.scanPoint(u, fw), k = 1 / (1 + 0.22 * fw)
+            let tipY = min(max(base.1 - up * 44 * k, y0 + 8), y0 + h - 8)
+            let col = scannerColour(ship)
+            let shade = RGB(UInt8(Double(col.r) * 0.45), UInt8(Double(col.g) * 0.45), UInt8(Double(col.b) * 0.45))
+            canvas.fillPolygon((0 ..< 12).map { i -> Pt in
+                let a = 2 * Double.pi * Double(i) / 12
+                return mp(base.0 + 5 * k * cos(a), base.1 + 2 * k * sin(a))
+            }, color: tint(shade))
+            canvas.line(mp(base.0, base.1), mp(base.0, tipY), width: max(1.5 * s, 1), color: tint(col))
             if ship.role == "station" {
-                canvas.fillPolygon([mp(bx, hy - 6), mp(bx + 6, hy), mp(bx, hy + 6), mp(bx - 6, hy)], color: c)
+                let d = 7 * k
+                canvas.fillPolygon([mp(base.0, tipY - d), mp(base.0 + d, tipY), mp(base.0, tipY + d), mp(base.0 - d, tipY)], color: tint(col))
+            } else if ship.role == "missile" {
+                canvas.fillRect(mr(base.0 - 4 * k, tipY - 2 * k, 8 * k, 4 * k), color: tint(col), corner: 0)
             } else {
-                canvas.fillRect(mr(bx - 3.5, hy - 2.5, 7, 5), color: c, corner: 0)
+                canvas.fillRect(mr(base.0 - 5 * k, tipY - 3.5 * k, 10 * k, 7 * k), color: tint(col), corner: 0)
             }
         }
 
-        textHi("SP", 780, y0 + 14, colRed)
-        canvas.strokeRect(mr(830, y0 + 16, 170, 18), width: hair, color: tint(colDarkRed), corner: 0)
-        let sp = min(max(b.speed / SpaceBubble.maxSpeed, 0), 1)
-        if sp * 166 > 0.5 { canvas.fillRect(mr(832, y0 + 18, sp * 166, 14), color: tint(colYellow), corner: 0) }
-        for (label, off, val) in [("RL", 42.0, b.rollRate), ("DC", 70.0, b.pitchRate)] {
-            textHi(label, 780, y0 + off, colRed)
-            canvas.line(mp(830, y0 + off + 11), mp(1000, y0 + off + 11), width: thick, color: tint(colDarkRed))
-            canvas.line(mp(915, y0 + off + 4), mp(915, y0 + off + 18), width: thick, color: tint(colDarkRed))
-            let x = 915 + min(max(val, -1), 1) * 78
-            canvas.line(mp(x, y0 + off + 3), mp(x, y0 + off + 19), width: max(3 * s, 1.5), color: tint(colYellow))
-        }
-        for i in 0 ..< 4 {
-            let by = y0 + 104 + Double(i) * 28
-            let fill = min(max((b.energy - Double(3 - i) * 64) / 64, 0), 1)
-            textHi(String(i + 1), 784, by + 1, colRed)
-            canvas.strokeRect(mr(830, by, 170, 20), width: hair, color: tint(colDarkRed), corner: 0)
-            if fill * 166 > 0.5 {
-                canvas.fillRect(mr(832, by + 2, fill * 166, 16), color: tint((i < 3 || fill > 0.35) ? colYellow : colRed), corner: 0)
+        // Lamps, top left of the scanner
+        dashLamp("ECM", 312, on: b.ecmTimer > 0, colYellow)
+        dashLamp("SAFE", 362, on: b.inSafeZone, colGreen)
+        dashLamp("DOCK", 412, on: b.dockingComputerOn, colYellow)
+
+        // Compass, top right of the scanner
+        let ccx = 684.0, ccy = y0 + 38, cr = 24.0
+        canvas.fillCircle(mp(ccx, ccy), radius: cr * s, color: tint(RGB(8, 8, 8)))
+        canvas.strokeCircle(mp(ccx, ccy), radius: cr * s, width: max(1.4 * s, 1), color: tint(RGB(230, 230, 230)))
+        let tick = tint(RGB(85, 85, 85))
+        canvas.line(mp(ccx - 6, ccy), mp(ccx + 6, ccy), width: hair, color: tick)
+        canvas.line(mp(ccx, ccy - 6), mp(ccx, ccy + 6), width: hair, color: tick)
+        let t = Renderer.normalizeSafe(b.station?.pos ?? b.planetPos)
+        let dot = mp(ccx + t.x * (cr - 6), ccy - t.y * (cr - 6))
+        if t.z >= 0 { canvas.fillCircle(dot, radius: 3.6 * s, color: tint(colYellow)) }
+        else { canvas.strokeCircle(dot, radius: 4.5 * s, width: thick, color: tint(colGreen)) }
+        dashText(b.station != nil ? "STATION" : "PLANET", ccx, ccy + 28, size: 9, RGB(154, 154, 154), center: true)
+    }
+
+
+    // MARK: - Hi-Res text screens
+    // Real columns across the full width and larger type (26 pt), with label/value pages, a turning
+    // planet on Data on System and your Cobra Mk III on Status. The BBC versions are above.
+
+    /// Frames drawn on the Hi-Res text screens, for the turning planet and ship.
+    var hiAnim = 0.0
+
+    static let illegalGoods: Set<String> = ["Slaves", "Narcotics", "Firearms"]
+    static let hiLabel = RGB(252, 244, 32), hiRule = RGB(58, 58, 58), hiIllegal = RGB(224, 112, 94)
+
+    /// Menlo's advance is 0.602 of its size, so text widths are known without measuring.
+    static func textWidth(_ t: String, _ size: Double) -> Double { Double(t.count) * size * 0.602 }
+
+    func hiText(_ t: String, _ hx: Double, _ hy: Double, _ size: Double, _ c: RGB) {
+        canvas.text(t, at: mp(hx, hy), size: size * s, color: tint(c), align: .leftTop)
+    }
+
+    func hiRight(_ t: String, _ right: Double, _ hy: Double, _ size: Double, _ c: RGB) {
+        hiText(t, right - Renderer.textWidth(t, size), hy, size, c)
+    }
+
+    func hiCentre(_ t: String, _ hy: Double, _ size: Double, _ c: RGB) {
+        canvas.text(t, at: mp(Renderer.hiW / 2, hy), size: size * s, color: tint(c), align: .centerTop)
+    }
+
+    /// The page header: a title (centred, or left with a cash/free note on the right) and a rule.
+    func hiHeader(_ title: String, right: [(String, RGB)] = []) {
+        clearViewport()
+        if right.isEmpty {
+            hiCentre(title, 18, 30, Renderer.hiLabel)
+        } else {
+            hiText(title, 30, 18, 30, Renderer.hiLabel)
+            var x = 994 - right.reduce(0) { $0 + Renderer.textWidth($1.0, 22) }
+            for (t, c) in right {
+                hiText(t, x, 24, 22, c)
+                x += Renderer.textWidth(t, 22)
             }
         }
+        canvas.line(mp(4, 66), mp(Renderer.hiW - 4, 66), width: max(2 * s, 1), color: tint(colWhite))
+    }
+
+    /// Label/value lines: yellow labels, values lined up at a fixed column.
+    func hiFacts(_ rows: [(String, String, RGB)], top: Double, step: Double) {
+        for (i, (label, value, c)) in rows.enumerated() {
+            let y = top + Double(i) * step
+            hiText(label, 40, y, 26, Renderer.hiLabel)
+            hiText(value, 332, y, 26, c)
+        }
+    }
+
+    func hiRule(_ hy: Double) {
+        canvas.line(mp(40, hy), mp(Renderer.hiW - 40, hy), width: max(1 * s, 1), color: tint(Renderer.hiRule))
+    }
+
+    static func wrap(_ text: String, _ cols: Int) -> [String] {
+        var lines: [String] = [], line = ""
+        for word in text.split(separator: " ") {
+            let cand = line.isEmpty ? String(word) : line + " " + word
+            if cand.count <= cols { line = cand } else { lines.append(line); line = String(word) }
+        }
+        if !line.isEmpty { lines.append(line) }
+        return lines
+    }
+
+    /// A table row's band: the selection, or a faint stripe on alternate rows.
+    func hiRowBand(_ i: Int, _ y: Double, selected: Bool) {
+        if selected { canvas.fillRect(mr(6, y, Renderer.hiW - 12, 34), color: tint(RGB(38, 38, 38)), corner: 0) }
+        else if i % 2 == 1 { canvas.fillRect(mr(6, y, Renderer.hiW - 12, 34), color: tint(RGB(14, 14, 14)), corner: 0) }
+    }
+
+    func marketHi(_ sys: PlanetarySystem, _ cmdr: Commander, mode: String, selected: Int, quantities: [Int]) {
+        let trading = mode == "BUY" || mode == "SELL"
+        if trading {
+            hiHeader(mode == "BUY" ? "BUY CARGO" : "SELL CARGO",
+                     right: [("CASH ", Renderer.hiLabel), ("\(cmdr.creditsStr) Cr", colWhite),
+                             ("   FREE ", Renderer.hiLabel), ("\(cmdr.cargoTonnesFree)t", colWhite)])
+        } else {
+            hiHeader("\(sys.name) MARKET PRICES")
+        }
+        hiText("COMMODITY", 76, 80, 20, Renderer.hiLabel)
+        hiRight("PRICE", 664, 80, 20, Renderer.hiLabel)
+        hiRight("AVAILABLE", 834, 80, 20, Renderer.hiLabel)
+        hiRight("IN HOLD", 984, 80, 20, Renderer.hiLabel)
+        let prices = generateMarket(sys, fluctuation: cmdr.marketFluct).prices
+        for (idx, item) in commodities.enumerated() {
+            let y = 106 + Double(idx) * 34
+            let sel = trading && idx == selected
+            hiRowBand(idx, y, selected: sel)
+            let ink = sel ? colGreen : colWhite
+            if sel { hiText(">", 40, y + 2, 26, colGreen) }
+            hiText(item.name, 76, y + 2, 26, sel ? colGreen : Renderer.illegalGoods.contains(item.name) ? Renderer.hiIllegal : colWhite)
+            hiRight(String(format: "%.1f", Double(prices[idx]) / 10), 664, y + 2, 26, ink)
+            hiRight(quantities[idx] > 0 ? "\(quantities[idx])\(item.unitStr)" : "-", 834, y + 2, 26, ink)
+            hiRight(cmdr.cargo[idx] > 0 ? "\(cmdr.cargo[idx])\(item.unitStr)" : "-", 984, y + 2, 26, ink)
+        }
+        if trading {
+            hiCentre(mode == "BUY" ? "X / RETURN / RIGHT: BUY 1     LEFT: SELL 1" : "X / RETURN: SELL ALL     LEFT: SELL 1",
+                     726, 22, Renderer.hiLabel)
+        }
+    }
+
+    func equipHi(_ sys: PlanetarySystem, _ cmdr: Commander, selected: Int, laserPrompt: String?) {
+        hiHeader("EQUIP SHIP", right: [("CASH ", Renderer.hiLabel), ("\(cmdr.creditsStr) Cr", colWhite)])
+        hiText("EQUIPMENT", 76, 80, 20, Renderer.hiLabel)
+        hiRight("PRICE", 984, 80, 20, Renderer.hiLabel)
+        for (idx, item) in Renderer.availableEquipment(techLevel: sys.displayTechLevel).enumerated() {
+            let y = 106 + Double(idx) * 34
+            let sel = idx == selected
+            hiRowBand(idx, y, selected: sel)
+            let label: String, cost: Double
+            if item.key == "FUEL" {
+                let needed = max(cmdr.maxFuelTenths - cmdr.fuelTenths, 0)
+                label = "Fuel (+\(f1(Double(needed) / 10)) LY)"
+                cost = Double(needed * item.price) / 10
+            } else {
+                label = item.name
+                cost = Double(item.price) / 10
+            }
+            let ink = sel ? colGreen : colWhite
+            if sel { hiText(">", 40, y + 2, 26, colGreen) }
+            hiText(label, 76, y + 2, 26, ink)
+            hiRight(String(format: "%.1f Cr", cost), 984, y + 2, 26, ink)
+        }
+        if let p = laserPrompt {
+            canvas.fillRect(mr(192, 560, 640, 130), color: colBlack, corner: 0)
+            canvas.strokeRect(mr(192, 560, 640, 130), width: max(2 * s, 1), color: tint(colYellow), corner: 0)
+            hiCentre("MOUNT \(p):", 586, 26, colYellow)
+            hiCentre("D-PAD  or  1: FRONT  2: REAR  3: LEFT  4: RIGHT", 638, 20, colWhite)
+        } else {
+            hiCentre("UP / DOWN: SELECT     X / RETURN: FIT", 726, 22, Renderer.hiLabel)
+        }
+    }
+
+    func systemDataHi(_ sys: PlanetarySystem) {
+        hiAnim += 1
+        hiHeader("DATA ON \(sys.name)")
+        planetHi(Pt(800, 284), 160, phase: hiAnim * 0.008)
+        hiFacts([("Economy", sys.economyName, colWhite),
+                 ("Government", sys.governmentName, colWhite),
+                 ("Tech Level", "\(sys.displayTechLevel)", colWhite),
+                 ("Population", "\(f1(Double(sys.population) / 10)) Billion", colWhite),
+                 ("Species", sys.species, colWhite),
+                 ("Gross Productivity", "\(sys.productivity) M CR", colWhite),
+                 ("Average Radius", "\(sys.radius) km", colWhite)], top: 98, step: 50)
+        hiRule(560)
+        for (i, line) in Renderer.wrap(sys.description, 58).prefix(4).enumerated() {
+            hiText(line, 40, 586 + Double(i) * 40, 26, colGreen)
+        }
+    }
+
+    /// A planet lit from the upper right: a smooth gradient from a bright spot towards the light to
+    /// a dark limb, then faint latitude and longitude lines on a tilted, turning globe. Only the
+    /// parts of each line on the side facing you are drawn.
+    func planetHi(_ c: Pt, _ r: Double, phase: Double) {
+        let centre = mp(c.x, c.y)
+        canvas.fillRadialGradient(center: centre, radius: r * s, focus: mp(c.x + 0.33 * r, c.y - 0.42 * r),
+                                  stops: [(0, tint(RGB(170, 190, 208))), (0.22, tint(RGB(96, 128, 156))),
+                                          (0.55, tint(RGB(34, 52, 68))), (0.85, tint(RGB(10, 15, 20))), (1, tint(RGB(4, 6, 8)))])
+        let lean = 22.0 * Double.pi / 180, turn = -18.0 * Double.pi / 180
+        // A point on the globe (latitude, longitude) to the picture, and whether it faces the viewer.
+        func place(_ lat: Double, _ lon: Double) -> (Pt, Bool) {
+            let x0 = cos(lat) * sin(lon), y0 = sin(lat), z0 = cos(lat) * cos(lon)
+            let y1 = y0 * cos(lean) - z0 * sin(lean), z1 = y0 * sin(lean) + z0 * cos(lean)   // tip the pole towards you
+            let x2 = x0 * cos(turn) - y1 * sin(turn), y2 = x0 * sin(turn) + y1 * cos(turn)   // lean it in the picture
+            return (mp(c.x + x2 * r, c.y - y2 * r), z1 > 0)
+        }
+        let w = max(1.2 * s, 1)
+        func trace(_ pt: (Double) -> (Pt, Bool), _ bright: RGB) {
+            var prev: (Pt, Bool)?
+            for i in 0 ... 96 {
+                let cur = pt(2 * Double.pi * Double(i) / 96)
+                if let p = prev, p.1 && cur.1 { canvas.line(p.0, cur.0, width: w, color: tint(bright)) }
+                prev = cur
+            }
+        }
+        let line = RGB(84, 104, 122)
+        trace({ place(0, $0) }, line)
+        for lat in [-45.0, 45.0] { trace({ place(lat * Double.pi / 180, $0) }, RGB(62, 78, 94)) }
+        for k in 0 ..< 6 {
+            let lon = phase + Double(k) * Double.pi / 6
+            trace({ place($0, lon) }, line)
+        }
+        canvas.strokeCircle(centre, radius: r * s, width: max(1.4 * s, 1), color: tint(RGB(150, 150, 150)))
+    }
+
+    /// An orientation turned by yaw (about the vertical), then tilted towards the viewer, after a roll.
+    static func turned(yaw: Double, tilt: Double, roll: Double) -> Orientation {
+        func rot(_ v: V3) -> V3 {
+            var x = v.x, y = v.y, z = v.z
+            (x, y) = (x * cos(roll) - y * sin(roll), x * sin(roll) + y * cos(roll))
+            (x, z) = (x * cos(yaw) + z * sin(yaw), -x * sin(yaw) + z * cos(yaw))
+            (y, z) = (y * cos(tilt) - z * sin(tilt), y * sin(tilt) + z * cos(tilt))
+            return V3(x, y, z)
+        }
+        return Orientation(sidev: rot(V3(1, 0, 0)), roofv: rot(V3(0, 1, 0)), nosev: rot(V3(0, 0, 1)))
+    }
+
+    func statusHi(_ cmdr: Commander, _ sys: PlanetarySystem, _ target: PlanetarySystem, condition: String) {
+        hiAnim += 1
+        hiHeader("COMMANDER \(cmdr.name)")
+        let o = Renderer.turned(yaw: 35 * Double.pi / 180 + hiAnim * 0.006, tilt: -24 * Double.pi / 180, roll: 6 * Double.pi / 180)
+        solidShipHi(ShipBlueprint.named("COBRA_MK3"), V3(0, 0, 300), o, fov: 440, cx: 768, cy: 246,
+                    clip: Rect(548, 70, 470, 330))
+        canvas.text("COBRA MK III", at: mp(778, 400), size: 20 * s, color: tint(colGreen), align: .centerTop)
+        let cc = (condition == "DOCKED" || condition == "GREEN") ? colGreen : condition == "YELLOW" ? colYellow : colRed
+        hiFacts([("Present System", capitalizeWord(sys.name), colWhite),
+                 ("Hyperspace System", capitalizeWord(target.name), colWhite),
+                 ("Condition", capitalizeWord(condition), cc),
+                 ("Fuel", "\(f1(Double(cmdr.fuelTenths) / 10)) Light Years", colWhite),
+                 ("Cash", "\(cmdr.creditsStr) Cr", colYellow),
+                 ("Legal Status", cmdr.legalString, colWhite),
+                 ("Rating", cmdr.ratingString, colGreen)], top: 98, step: 48)
+        var eq: [String] = []
+        for v in ViewDir.allCases {
+            let l = cmdr.laser(v)
+            if l != "NONE" { eq.append("\(capitalizeWord(v.rawValue)) \(laserDisplayName(l)) Laser") }
+        }
+        if cmdr.largeCargoBay { eq.append("Large Cargo Bay") }
+        if cmdr.ecmSystem { eq.append("E.C.M. System") }
+        if cmdr.fuelScoops { eq.append("Fuel Scoops") }
+        if cmdr.escapeCapsule { eq.append("Escape Capsule") }
+        if cmdr.energyBomb { eq.append("Energy Bomb") }
+        if cmdr.navalEnergyUnit { eq.append("Naval Energy Unit") } else if cmdr.extraEnergyUnit { eq.append("Extra Energy Unit") }
+        if cmdr.dockingComputer { eq.append("Docking Computers") }
+        if cmdr.galacticHyperdrive { eq.append("Galactic Hyperdrive") }
+        hiRule(470)
+        hiText("EQUIPMENT", 40, 492, 26, Renderer.hiLabel)
+        hiList(eq.isEmpty ? ["None"] : eq, top: 536)
+    }
+
+    /// A two-column list with small red markers, down then across.
+    func hiList(_ items: [String], top: Double) {
+        let perCol = max((items.count + 1) / 2, 1)
+        for (i, item) in items.prefix(12).enumerated() {
+            let x = i < perCol ? 40.0 : 532.0, y = top + Double(i % perCol) * 40
+            canvas.fillRect(mr(x, y + 11, 9, 9), color: tint(Renderer.hiIllegal), corner: 0)
+            hiText(item, x + 24, y, 24, colWhite)
+        }
+    }
+
+    func inventoryHi(_ cmdr: Commander) {
+        hiHeader("INVENTORY")
+        hiFacts([("Fuel", "\(f1(Double(cmdr.fuelTenths) / 10)) Light Years", colWhite),
+                 ("Cash", "\(cmdr.creditsStr) Cr", colYellow),
+                 ("Cargo Bay", "\(cmdr.cargoTonnesUsed) of \(cmdr.cargoCapacity)t used", colGreen)], top: 98, step: 48)
+        hiRule(260)
+        hiText("CARGO", 40, 282, 26, Renderer.hiLabel)
+        var items: [String] = []
+        for (idx, qty) in cmdr.cargo.enumerated() where qty > 0 && idx < commodities.count {
+            items.append(padR(commodities[idx].name, 14) + String(format: "%4d", qty) + commodities[idx].unitStr)
+        }
+        hiList(items.isEmpty ? ["None"] : items, top: 326)
     }
 
     // MARK: - Menu screens
@@ -587,26 +944,109 @@ public final class Renderer {
 
     public func renderTitle(_ bp: ShipBlueprint, _ pos: V3, _ o: Orientation, controller: String, banner: String) {
         clearViewport()
+        let prompt = controller.isEmpty ? "PRESS SPACE/FIRE OR Y TO LOAD"
+            : controller.lowercased().contains("xbox") ? "XBOX CONTROLLER READY - PRESS A" : "PS5 CONTROLLER READY - PRESS X"
+        // The keys (TAB, F10, F12) are on the function-key strip, so the title screen no longer lists them.
+        if hiresMode {
+            // A larger, solid ship turns behind the text, which is drawn over it with no background.
+            solidShipHi(bp, pos, o, fov: 720, cx: 512, cy: 392, clip: Rect(2, 2, Renderer.hiViewW - 4, Renderer.hiViewH - 4))
+            titleTextHi("--- E L I T E ---", 14, size: 44, colYellow)
+            canvas.line(mp(4, 66), mp(Renderer.hiW - 4, 66), width: thin, color: tint(colWhite))
+            titleTextHi(bp.name.uppercased(), 540, size: 34, colGreen)
+            titleTextHi("ACORNSOFT 1984 BELL & BRABEN", 592, size: 30, colWhite)
+            titleTextHi(prompt, 640, size: 30, colYellow)
+            if !banner.isEmpty { titleTextHi(banner, 692, size: 30, colYellow) }
+            return
+        }
         textDual("--- E L I T E ---", 128, 5, colYellow, center: true)
         lineDual(1, 15, 254, 15, colWhite)
         shipWireframe(bp, pos, o, hiFov: 512, hiCx: 512, hiCy: 360, hiClip: Rect(4, 64, Renderer.hiViewW - 8, 480),
                       bbcFov: 128, bbcCx: 128, bbcCy: 90, bbcClip: (1, 16, Renderer.logicalW - 2, Renderer.viewH - 18))
         textDual(bp.name.uppercased(), 128, 138, colGreen, center: true)
         textDual("ACORNSOFT 1984 BELL & BRABEN", 128, 150, colWhite, center: true)
-        if !controller.isEmpty {
-            textDual(controller.lowercased().contains("xbox") ? "XBOX CONTROLLER READY - PRESS A" : "PS5 CONTROLLER READY - PRESS X",
-                     128, 162, colYellow, center: true)
-        } else {
-            textDual("PRESS SPACE/FIRE OR Y TO LOAD", 128, 162, colYellow, center: true)
+        textDual(prompt, 128, 162, colYellow, center: true)
+        if !banner.isEmpty { textDual(banner, 128, 176, colYellow, center: true) }
+    }
+
+    /// Hi-Res title text, centred, at a given size (in 1024-wide picture units).
+    func titleTextHi(_ t: String, _ hy: Double, size: Double, _ c: RGB) {
+        canvas.text(t, at: mp(Renderer.hiW / 2, hy), size: size * s, color: tint(c), align: .centerTop)
+    }
+
+    /// Each face's corners, in order round the face, by ship (built once from the edge list).
+    private static var loopCache: [String: [[Int]]] = [:]
+
+    static func faceLoops(_ bp: ShipBlueprint) -> [[Int]] {
+        if let l = loopCache[bp.idCode] { return l }
+        var loops: [[Int]] = []
+        for (i, f) in bp.faces.enumerated() {
+            var ids: [Int] = []
+            for e in bp.edges where e.f0 != e.f1 && (e.f0 == i || e.f1 == i) {
+                if !ids.contains(e.v0) { ids.append(e.v0) }
+                if !ids.contains(e.v1) { ids.append(e.v1) }
+            }
+            if ids.count < 3 { loops.append([]); continue }
+            // Sort the corners by angle round their centre, in the plane of the face.
+            var c = V3.zero
+            for k in ids { c = c + bp.vertices[k] }
+            c = c * (1.0 / Double(ids.count))
+            let n = V3(f.nx, f.ny, f.nz)
+            var u = bp.vertices[ids[0]] - c
+            u = u - n * u.dot(n)
+            if u.length < 1e-9 { loops.append([]); continue }
+            u = u.normalized
+            let w = n.cross(u)
+            loops.append(ids.sorted { a, b in
+                let da = bp.vertices[a] - c, db = bp.vertices[b] - c
+                return atan2(da.dot(w), da.dot(u)) < atan2(db.dot(w), db.dot(u))
+            })
         }
-        if !banner.isEmpty {
-            textDual(banner, 128, 176, colYellow, center: true)
-        } else {
-            textDual("TAB: LAB  F10: LOAD  " + (hiresMode ? "F12: BBC" : "F12: HI-RES"), 128, 176, colCyan, center: true)
+        loopCache[bp.idCode] = loops
+        return loops
+    }
+
+    /// Hi-Res title only: the ship as a solid model, its faces filled in grey, shaded by a light
+    /// high up and to the right, off the screen. Far faces are drawn first.
+    func solidShipHi(_ bp: ShipBlueprint, _ pos: V3, _ o: Orientation, fov: Double, cx: Double, cy: Double, clip: Rect) {
+        let world = bp.vertices.map { o.localToWorld($0) + pos }
+        if world.contains(where: { $0.z < 16 }) { return }
+        func proj(_ v: V3) -> Pt { mp(cx + v.x * fov / v.z, cy - v.y * fov / v.z) }
+        let viewer = o.worldToLocal(-pos)
+        let toLight = V3(0.55, 0.72, -0.42).normalized   // right, up, and a little towards the viewer
+        let loops = Renderer.faceLoops(bp)
+        var visible = Array(repeating: false, count: bp.faces.count)
+        var polys: [(depth: Double, pts: [Pt], grey: Double)] = []
+        for (i, f) in bp.faces.enumerated() {
+            let n = V3(f.nx, f.ny, f.nz)
+            guard n.dot(viewer - V3(f.px, f.py, f.pz)) > 0 else { continue }
+            visible[i] = true
+            let loop = loops[i]
+            guard loop.count >= 3 else { continue }
+            let lit = max(o.localToWorld(n).dot(toLight), 0)
+            let depth = loop.reduce(0.0) { $0 + world[$1].z } / Double(loop.count)
+            polys.append((depth, loop.map { proj(world[$0]) }, 34 + 160 * lit))
         }
+        canvas.pushClip(mr(clip.x, clip.y, clip.w, clip.h))
+        // The gun goes in first, so the hull hides the part of it that is behind the ship.
+        let seam = tint(RGB(16, 16, 16)), gun = tint(RGB(150, 150, 150))
+        for e in bp.edges where e.f0 < 0 || e.f1 < 0 {
+            canvas.line(proj(world[e.v0]), proj(world[e.v1]), width: thin, color: gun)
+        }
+        for p in polys.sorted(by: { $0.depth > $1.depth }) {
+            let g = UInt8(min(max(p.grey, 0), 255))
+            canvas.fillPolygon(p.pts, color: tint(RGB(g, g, g)))
+        }
+        // Panel lines: the visible edges, and the details drawn on faces (vents, docking slot).
+        for e in bp.edges where e.f0 >= 0 && e.f1 >= 0 {
+            if (e.f0 < visible.count && visible[e.f0]) || (e.f1 < visible.count && visible[e.f1]) {
+                canvas.line(proj(world[e.v0]), proj(world[e.v1]), width: max(thin * 0.75, 1.0), color: seam)
+            }
+        }
+        canvas.popClip()
     }
 
     public func renderStatus(_ cmdr: Commander, _ sys: PlanetarySystem, _ target: PlanetarySystem, condition: String) {
+        if hiresMode { statusHi(cmdr, sys, target, condition: condition); return }
         menuHeader("COMMANDER \(cmdr.name)")
         var y = 20
         textDual("Present System  : \(capitalizeWord(sys.name))", 6, y, colWhite); y += 10
@@ -638,6 +1078,7 @@ public final class Renderer {
     }
 
     public func renderSystemData(_ sys: PlanetarySystem) {
+        if hiresMode { systemDataHi(sys); return }
         menuHeader("DATA ON \(sys.name)")
         var y = 22
         textDual("Economy   : \(sys.economyName)", 6, y, colWhite); y += 12
@@ -651,6 +1092,7 @@ public final class Renderer {
     }
 
     public func renderMarket(_ sys: PlanetarySystem, _ cmdr: Commander, mode: String, selected: Int, quantities: [Int]) {
+        if hiresMode { marketHi(sys, cmdr, mode: mode, selected: selected, quantities: quantities); return }
         let title: String
         if hiresMode {
             switch mode {
@@ -685,6 +1127,7 @@ public final class Renderer {
     }
 
     public func renderInventory(_ cmdr: Commander) {
+        if hiresMode { inventoryHi(cmdr); return }
         menuHeader("INVENTORY")
         var y = 22
         textDual("Fuel : \(f1(Double(cmdr.fuelTenths) / 10)) Light Years", 8, y, colWhite); y += 11
@@ -705,6 +1148,7 @@ public final class Renderer {
     }
 
     public func renderEquip(_ sys: PlanetarySystem, _ cmdr: Commander, selected: Int, laserPrompt: String?) {
+        if hiresMode { equipHi(sys, cmdr, selected: selected, laserPrompt: laserPrompt); return }
         menuHeader("EQUIP SHIP (CASH: \(cmdr.creditsStr) Cr)")
         var y = 20
         for (idx, item) in Renderer.availableEquipment(techLevel: sys.displayTechLevel).enumerated() {
