@@ -131,6 +131,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         appMenu.addItem(withTitle: "Quit Elite", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
+        let gameItem = NSMenuItem()
+        main.addItem(gameItem)
+        let gameMenu = NSMenu(title: "Game")
+        gameMenu.addItem(withTitle: "Pause / Resume (P)", action: #selector(menuPause), keyEquivalent: "p")
+        gameMenu.addItem(withTitle: "Show Saved Commanders in Finder", action: #selector(menuSaves), keyEquivalent: "")
+        gameItem.submenu = gameMenu
+
         let viewItem = NSMenuItem()
         main.addItem(viewItem)
         let viewMenu = NSMenu(title: "View")
@@ -138,13 +145,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         viewMenu.addItem(withTitle: "Next Phosphor Colour", action: #selector(menuPhosphor), keyEquivalent: "")
         viewMenu.addItem(withTitle: "Authentic 15 fps / Smooth 60 fps", action: #selector(menuTiming), keyEquivalent: "")
         viewMenu.addItem(withTitle: "Function-Key Strip On / Off (`)", action: #selector(menuStrip), keyEquivalent: "")
-        viewMenu.addItem(withTitle: "Show Saved Commanders in Finder", action: #selector(menuSaves), keyEquivalent: "")
         let fs = viewMenu.addItem(withTitle: "Toggle Full Screen", action: #selector(menuFullScreen), keyEquivalent: "f")
         fs.keyEquivalentModifierMask = [.command, .control]
         viewItem.submenu = viewMenu
         NSApp.mainMenu = main
     }
 
+    @objc func menuPause() { keyQueue.append((.p, false)) }
     @objc func menuDisplay() { keyQueue.append((.f12, false)) }
     @objc func menuStrip() { keyQueue.append((.backtick, false)) }
     @objc func menuPhosphor() {

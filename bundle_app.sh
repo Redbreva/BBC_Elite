@@ -76,6 +76,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>public.app-category.simulation-games</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>Trade, fight pirates and Thargoids across eight galaxies in the 1984 Acornsoft BBC Micro space classic.</string>
     <key>GCSupportedGameControllers</key>
     <array>
         <dict>
