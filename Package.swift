@@ -10,6 +10,9 @@ let package = Package(
         .library(name: "EliteCore", targets: ["EliteCore"]),
         .executable(name: "EliteApp", targets: ["EliteApp"])
     ],
+    dependencies: [
+        .package(url: "https://github.com/Redbreva/BBCGameKit.git", from: "1.0.1"),
+    ],
     targets: [
         .target(
             name: "EliteCore",
@@ -17,7 +20,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "EliteApp",
-            dependencies: ["EliteCore"],
+            dependencies: [
+                "EliteCore",
+                .product(name: "BBCController", package: "BBCGameKit"),
+            ],
             path: "Sources/EliteApp",
             linkerSettings: [
                 .linkedFramework("AppKit"),

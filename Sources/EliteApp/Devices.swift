@@ -1,4 +1,5 @@
 import AVFoundation
+import BBCController
 import CoreHaptics
 import EliteCore
 import GameController
@@ -37,18 +38,15 @@ final class Audio {
 /// the core expects (the controller half of RUST/src/macos_bridge.m), plus rumble through
 /// CoreHaptics (the Rust version's rumble was a stub).
 final class Gamepad {
-    private var discoveryStarted = false
+    let controllerMonitor = BBCControllerMonitor()
+    var hasController: Bool { controllerMonitor.hasController }
+    var controllerBattery: BBCControllerBattery? { controllerMonitor.battery }
     private var hapticEngine: CHHapticEngine?
     private weak var hapticController: GCController?
 
     private func current() -> GCController? {
-        if !discoveryStarted {
-            discoveryStarted = true
-            GCController.shouldMonitorBackgroundEvents = true
-            GCController.startWirelessControllerDiscovery(completionHandler: nil)
-        }
-        if let c = GCController.current, c.extendedGamepad != nil { return c }
-        return GCController.controllers().first { $0.extendedGamepad != nil }
+        controllerMonitor.refreshController()
+        return controllerMonitor.controller
     }
 
     func read() -> PadState {

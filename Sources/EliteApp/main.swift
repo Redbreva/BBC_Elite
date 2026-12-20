@@ -1,4 +1,5 @@
 import AppKit
+import BBCController
 import EliteCore
 import QuartzCore
 
@@ -68,6 +69,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let game: EliteGame
     let audio = Audio()
     let pad = Gamepad()
+    private lazy var controllerSession = BBCControllerSession(
+        monitor: pad.controllerMonitor,
+        allowedModes: [.keys, .joystick],
+        defaultsKey: "elite.controlMode"
+    )
+    private var lastPadConnected = false
     private var displayLink: CADisplayLink?
     private var lastFrame: CFTimeInterval = 0
     private var textQueue: [String] = []
@@ -206,6 +213,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// One frame, in the Rust version's order: controller, typed text, keys, the key strip,
     /// then the simulation. Drawing follows in the view.
     func frame(_ dt: Double) {
+        pad.controllerMonitor.refreshController()
+        let hasPad = pad.hasController
+        if hasPad && !lastPadConnected && !controllerSession.isJoystickActive {
+            controllerSession.selectMode(.joystick)
+        }
+        let prevLow = controllerSession.showLowBatteryBanner
+        let tick = controllerSession.tick(dt: dt, isPlaying: true, isPaused: false, allowBatteryPopup: true)
+        if tick.shouldAutoPause {
+            game.showMessage("CONTROLLER DISCONNECTED", 4.0)
+            audio.play("beep")
+        } else if tick.didReconnect {
+            game.showMessage("CONTROLLER RECONNECTED", 3.0)
+            audio.play("beep")
+        } else if !prevLow && controllerSession.showLowBatteryBanner {
+            game.showMessage("CONTROLLER BATTERY LOW (\(controllerSession.lowBatteryToastPercent)%)", 4.5)
+        }
+        lastPadConnected = hasPad
+
         let (msg, buttons) = game.input.poll(pad.read())
         if let msg {
             game.showMessage(msg, 3.0)
