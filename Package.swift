@@ -23,6 +23,7 @@ let package = Package(
             dependencies: [
                 "EliteCore",
                 .product(name: "BBCController", package: "BBCGameKit"),
+                .product(name: "BBCIconMask", package: "BBCGameKit"),
             ],
             path: "Sources/EliteApp",
             linkerSettings: [
