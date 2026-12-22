@@ -72,9 +72,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private lazy var controllerSession = BBCControllerSession(
         monitor: pad.controllerMonitor,
         allowedModes: [.keys, .joystick],
-        defaultsKey: "elite.controlMode"
+        defaultsKey: "elite.controlMode",
+        selectsControllerOnConnect: true
     )
-    private var lastPadConnected = false
     private var displayLink: CADisplayLink?
     private var lastFrame: CFTimeInterval = 0
     private var textQueue: [String] = []
@@ -224,11 +224,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// then the simulation. Drawing follows in the view.
     func frame(_ dt: Double) {
         pad.controllerMonitor.refreshController()
-        let hasPad = pad.hasController
-        // The first connection picks the controller; after a drop-out the session goes back to it itself
-        if hasPad && !lastPadConnected && !controllerSession.preferredJoystick {
-            controllerSession.selectMode(.joystick)
-        }
         let prevLow = controllerSession.showLowBatteryBanner
         let tick = controllerSession.tick(dt: dt, isPlaying: game.inFlight && !game.paused, isPaused: game.paused,
                                           allowBatteryPopup: !game.paused)
@@ -241,7 +236,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } else if !prevLow && controllerSession.showLowBatteryBanner {
             game.showMessage("CONTROLLER BATTERY LOW (\(controllerSession.lowBatteryToastPercent)%)", 4.5)
         }
-        lastPadConnected = hasPad
 
         let (msg, buttons) = game.input.poll(pad.read())
         if let msg {
