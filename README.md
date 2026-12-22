@@ -123,6 +123,7 @@ The v1.0 Python and Rust source is kept at the [`v1.0.0`](../../tree/v1.0.0) tag
 | `Sources/EliteCore/` | The game: ships and their data, flight, the galaxy, the commander, the BBC renderer and font, sound, the function-key strip and the scripted trace (`Trace.swift`) |
 | `Sources/EliteApp/` | The Mac app: window, Core Graphics canvas, keyboard and controllers, `--snapshot` |
 | `Tests/EliteCoreTests/` | The tests |
-| `assets/` | The app icon |
+| `assets/` | The app icon and its artwork |
+| `tools/app_icon/` | The scripts that draw the app icon (Blender and Python) |
 | `docs/` | The gallery pictures, and `guide/` (the user guide's source) |
 | `bundle_app.sh`, `run_tests.sh`, `package_release.sh` | Build the app, run the tests, make the release downloads |
