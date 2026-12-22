@@ -78,6 +78,7 @@ The BBC display is unchanged, and the scripted 1,900-frame proof game still runs
   - `Shift+0` or `F11`: save and load Commanders · `Tab`: Ship Lab · `F12`: BBC / Hi-Res · `` ` ``: hide or show the function-key strip
 - **Flight**: `,` `.` or `←` `→` roll · `S` `X` or `↑` `↓` dive and climb · `Space` / `/` speed up / slow down · `A` fire laser
 - **Systems**: `T` arm missile · `M` fire missile · `U` unarm missile · `E` E.C.M. · `B` energy bomb · `J` torus jump · `C` docking computer (again in the safe zone for instant docking) · `P` docking computer off · `H` hyperspace · `G` galactic hyperdrive · `Esc` escape capsule
+- **Pause**: `Cmd+P` in flight, then `Space` (or `A` / `Cross` on a controller) to carry on. Losing the controller in flight pauses the game too
 - **Menus**: `↑` `↓` to choose, `Return`, `Space` or `→` to buy or fit, `←` to sell one
 - **Controllers (Xbox / PlayStation)**:
   - Left stick: roll and pitch (and the chart cursor) · Right stick left / right: speed

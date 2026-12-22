@@ -89,6 +89,36 @@ final class EliteCoreTests: XCTestCase {
         game.render(canvas: NullCanvas(), gameRect: Rect(0, 0, 1024, 992))
     }
 
+    func testPauseStopsTheFlight() {
+        let game = EliteGame(savesDir: tempDir("pause"))
+        game.setPaused(true)
+        XCTAssertFalse(game.paused, "nothing to pause on the title page")
+        game.launchFromStation()
+        for _ in 0 ..< 30 { game.update(dt: 1.0 / 60) }
+
+        func distance() -> Double { let p = game.bubble.ships.first!.pos; return p.x + p.y + p.z }
+        let before = distance()
+        game.setPaused(true)
+        game.heldKeys = [.space]
+        for _ in 0 ..< 60 { game.update(dt: 1.0 / 60) }
+        XCTAssertEqual(distance(), before)
+        game.handleKey(.h)            // no hyperspace, and no change of screen, while paused
+        game.triggerFunctionKey(8)
+        XCTAssertEqual(game.hyperspaceTimer, 0)
+        XCTAssertEqual(game.screenMode, "FLIGHT")
+
+        game.handleKey(.space)
+        XCTAssertFalse(game.paused)
+        XCTAssertTrue(game.heldKeys.isEmpty)
+        for _ in 0 ..< 60 { game.update(dt: 1.0 / 60) }
+        XCTAssertNotEqual(distance(), before)
+
+        game.setPaused(true)
+        game.handleJoyButton(6)       // Menu / Options resumes, and doesn't open the Ship Lab
+        XCTAssertFalse(game.paused)
+        XCTAssertEqual(game.screenMode, "FLIGHT")
+    }
+
     func testCannotBuyMoreThanStationHas() {
         let game = EliteGame(savesDir: tempDir("buy"))
         game.cmdr.creditsTenths = 100_000

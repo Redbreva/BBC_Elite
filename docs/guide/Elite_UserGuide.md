@@ -156,6 +156,7 @@ The BBC Micro’s red function keys are on **1**–**0** (or **F1**–**F10** on
 | Hyperspace to the target system | H |
 | Galactic hyperdrive | G |
 | Escape capsule | Esc |
+| Pause / resume | ⌘P (or Space to resume) |
 
 On the Buy, Sell, and Equip screens and the Commander catalogue, **↑** and **↓** choose a line, and **Return**, **Space**, or **→** buys, sells, or fits it. On the Buy and Sell screens **←** sells one tonne (or kilogram) at a time.
 

@@ -55,6 +55,24 @@ public final class EliteGame {
     public var labOrient = Orientation()
     public var authenticBBCFps = false
 
+    /// Paused in flight: the simulation stands still until Space, Return, or A / Menu on a controller.
+    public private(set) var paused = false
+    /// What the pause banner says.
+    public var pauseMessage = EliteGame.pausedText
+    public static let pausedText = "PAUSED - SPACE TO RESUME"
+
+    /// In space, with the simulation running (the Ship Lab and mission pages already stop it).
+    public var inFlight: Bool { !docked && !["TITLE", "LAB", "MISSION"].contains(screenMode) }
+
+    /// Pauses (only in flight) or carries on.
+    public func setPaused(_ on: Bool, message: String = EliteGame.pausedText) {
+        if on && !inFlight { return }
+        paused = on
+        pauseMessage = message
+        // The key that resumes must not also speed the ship up
+        if !on { heldKeys.subtract([.space, .enter]) }
+    }
+
     /// Keys held down this frame (flight controls and chart cursor).
     public var heldKeys = Set<Key>()
     let rng: Rng
@@ -96,6 +114,7 @@ public final class EliteGame {
     }
 
     public func triggerFunctionKey(_ index: Int) {
+        if paused && index != 11 { return }   // only BBC / Hi-Res works while paused
         if screenMode == "TITLE" {
             switch index {
             case 0: launchFromStation(); return
@@ -146,6 +165,11 @@ public final class EliteGame {
             showKeyStrip.toggle()
             showMessage("FUNCTION STRIP: " + (showKeyStrip ? "ON" : "OFF"))
             sound("beep")
+            return
+        }
+        if paused {
+            if key == .f12 { triggerFunctionKey(11) }
+            if key == .space || key == .enter { setPaused(false) }
             return
         }
         if screenMode == "LONG_CHART" && chartSearchActive {
@@ -315,13 +339,17 @@ public final class EliteGame {
 
     /// Typed characters (only used by the galactic chart's planet search).
     public func typeText(_ text: String) {
-        guard screenMode == "LONG_CHART" && chartSearchActive else { return }
+        guard !paused && screenMode == "LONG_CHART" && chartSearchActive else { return }
         for ch in text where ch.isASCII && ch.isLetter && chartSearchText.count < 12 {
             chartSearchText.append(Character(ch.uppercased()))
         }
     }
 
     public func handleJoyButton(_ button: Int) {
+        if paused {
+            if button == 0 || button == 6 { setPaused(false) }
+            return
+        }
         if screenMode == "TITLE" {
             if [0, 6, 15].contains(button) { launchFromStation() }
             else if [2, 3].contains(button) { screenMode = "SAVE_LOAD" }
@@ -757,6 +785,7 @@ public final class EliteGame {
 
     /// Advances the game by dt seconds (capped at 0.08 by the caller, as in the Rust version).
     public func update(dt: Double) {
+        if paused { return }
         if bannerTimer > 0 {
             bannerTimer = max(bannerTimer - dt, 0)
             if bannerTimer == 0 { bannerMessage = "" }
@@ -917,7 +946,11 @@ public final class EliteGame {
                                controller: input.connectedName)
         default: break
         }
-        if !bannerMessage.isEmpty && screenMode != "TITLE" { renderer.renderBanner(bannerMessage) }
+        if paused {
+            renderer.renderBanner(pauseMessage)
+        } else if !bannerMessage.isEmpty && screenMode != "TITLE" {
+            renderer.renderBanner(bannerMessage)
+        }
         renderer.renderDashboard(bubble, cmdr)
     }
 }

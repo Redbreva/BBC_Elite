@@ -134,7 +134,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let gameItem = NSMenuItem()
         main.addItem(gameItem)
         let gameMenu = NSMenu(title: "Game")
-        gameMenu.addItem(withTitle: "Pause / Resume (P)", action: #selector(menuPause), keyEquivalent: "p")
+        gameMenu.addItem(withTitle: "Pause / Resume", action: #selector(menuPause), keyEquivalent: "p")
         gameMenu.addItem(withTitle: "Show Saved Commanders in Finder", action: #selector(menuSaves), keyEquivalent: "")
         gameItem.submenu = gameMenu
 
@@ -151,7 +151,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.mainMenu = main
     }
 
-    @objc func menuPause() { keyQueue.append((.p, false)) }
+    @objc func menuPause() {
+        controllerSession.clearPauseBanner()
+        game.setPaused(!game.paused)
+    }
     @objc func menuDisplay() { keyQueue.append((.f12, false)) }
     @objc func menuStrip() { keyQueue.append((.backtick, false)) }
     @objc func menuPhosphor() {
@@ -222,16 +225,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func frame(_ dt: Double) {
         pad.controllerMonitor.refreshController()
         let hasPad = pad.hasController
-        if hasPad && !lastPadConnected && !controllerSession.isJoystickActive {
+        // The first connection picks the controller; after a drop-out the session goes back to it itself
+        if hasPad && !lastPadConnected && !controllerSession.preferredJoystick {
             controllerSession.selectMode(.joystick)
         }
         let prevLow = controllerSession.showLowBatteryBanner
-        let tick = controllerSession.tick(dt: dt, isPlaying: true, isPaused: false, allowBatteryPopup: true)
+        let tick = controllerSession.tick(dt: dt, isPlaying: game.inFlight && !game.paused, isPaused: game.paused,
+                                          allowBatteryPopup: !game.paused)
         if tick.shouldAutoPause {
-            game.showMessage("CONTROLLER DISCONNECTED", 4.0)
+            game.setPaused(true, message: "CONTROLLER LOST - PRESS SPACE")
             audio.play("beep")
         } else if tick.didReconnect {
-            game.showMessage("CONTROLLER RECONNECTED", 3.0)
+            if game.paused { game.pauseMessage = "CONTROLLER BACK - PRESS SPACE" } else { game.showMessage("CONTROLLER RECONNECTED", 3.0) }
             audio.play("beep")
         } else if !prevLow && controllerSession.showLowBatteryBanner {
             game.showMessage("CONTROLLER BATTERY LOW (\(controllerSession.lowBatteryToastPercent)%)", 4.5)
@@ -251,6 +256,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         for (k, shift) in keys { game.handleKey(k, shift: shift) }
         for i in clicks { game.triggerFunctionKey(i) }
         clicks.removeAll()
+        if !game.paused { controllerSession.clearPauseBanner() }
         game.update(dt: dt)
     }
 }
