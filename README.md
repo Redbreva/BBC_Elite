@@ -1,6 +1,6 @@
-# Elite (macOS Native Edition) — v2.1
+# Elite (macOS Native Edition) — v2.2
 
-A standalone, native macOS recreation of **Ian Bell and David Braben's *Elite*** in its **1984 Acornsoft BBC Model B Disc Edition**, built in Swift with **AppKit**, **AVFoundation**, **GameController** and **CoreHaptics**: zero external dependencies, a 1.1 MB app.
+A standalone, native macOS recreation of **Ian Bell and David Braben's *Elite*** in its **1984 Acornsoft BBC Model B Disc Edition**, built in Swift with **AppKit**, **AVFoundation**, **GameController** and **CoreHaptics**: zero external dependencies, a 2.4 MB app.
 
 Start at Lave with a Cobra Mk III and 100 credits. Trade between 2,048 procedurally generated worlds in 8 galaxies, fight pirates and Thargoids, buy better lasers and equipment, and work towards Elite. Play on the authentic **BBC split screen** (Mode 4 space view, Mode 5 dashboard) with CRT scanlines and classic, green or amber phosphor, or switch to a **Hi-Res vector display** at any time with `F12`.
 
@@ -32,13 +32,21 @@ The game is a reconstruction based on Mark Moxon's fully documented disassembly 
 
 | Release | What | Files |
 |---|---|---|
-| **v2.1** | New Hi-Res dashboard and screens (this code) | `Elite-v2.1-macOS-arm64.dmg` / `.zip` |
+| **v2.2** | Pause in flight, controller pause and a new icon (this code) | `Elite-v2.2-macOS-arm64.dmg` / `.zip` |
+| **v2.1** | New Hi-Res dashboard and screens | `Elite-v2.1-macOS-arm64.dmg` / `.zip` |
 | **v2.0** | First native Swift app | `Elite-v2.0-macOS-arm64.dmg` / `.zip` |
 | **v1.0** | The earlier Python and Rust versions | `Elite-v1.0.0-macOS.zip` |
 
 Both are on the [Releases](../../releases) page. The app is ad hoc signed, not notarised: the first time, right-click **Elite.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
 
-## What's New in v2.1
+## What's New in v2.2
+
+- **Pause in flight**: `Cmd+P`, or **Game › Pause / Resume**, stops the flight; `Space` (or `A` / `Cross` on a controller) carries on.
+- **Losing the controller pauses the game** in flight, and a message says when it is back.
+- **Low-battery warning** for the controller.
+- **New app icon**: the Cobra Mk III, modelled from the game's own ship data.
+
+## What Was New in v2.1
 
 - **A new Hi-Res dashboard**: full-word labels (**FORE SHIELD**, **CABIN TEMP**, **DIVE/CLIMB**, **ENERGY 1**–**4** and the rest) in place of the two-letter codes, bars marked in tenths, rounded missile pods, labelled **ECM**, **SAFE** and **DOCK** lamps, a captioned compass, and the scanner redrawn as a solid platform seen from above and behind: a perspective grid and range rings, a thick lit edge, and contacts that cast a shadow on the plate.
 - **Hi-Res trading and information screens**: Buy Cargo, Sell Cargo, Market Prices and Equip Ship lay their columns out across the full width in larger type, with striped rows and the illegal goods (Slaves, Narcotics, Firearms) marked in red; Data on System, Status and Inventory use large label-and-value pages, with a turning, shaded planet on Data on System and your own Cobra Mk III turning as a solid model on Status.
@@ -113,7 +121,7 @@ It is built from `docs/guide/Elite_UserGuide.md` by `python3 docs/guide/build_gu
 open ~/Developer/Builds/BBC_Elite/Elite.app
 ```
 
-Everything is built outside the repository, in `~/Developer/Builds/BBC_Elite/` (set `ELITE_BUILD_DIR` to change it), so nothing is built inside iCloud Drive. `./package_release.sh 2.1` builds the release `.dmg` and `.zip` in `dist/` there. `EliteApp --snapshot <dir>` renders the gallery screenshots above, and `EliteApp --trace <dir>` writes the scripted game and galaxy logs used to check the Swift version against Rust.
+Everything is built outside the repository, in `~/Developer/Builds/BBC_Elite/` (set `ELITE_BUILD_DIR` to change it), so nothing is built inside iCloud Drive. `./package_release.sh 2.2` builds the release `.dmg` and `.zip` in `dist/` there. `EliteApp --snapshot <dir>` renders the gallery screenshots above, and `EliteApp --trace <dir>` writes the scripted game and galaxy logs used to check the Swift version against Rust.
 
 The v1.0 Python and Rust source is kept at the [`v1.0.0`](../../tree/v1.0.0) tag.
 

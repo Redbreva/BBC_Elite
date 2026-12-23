@@ -1,6 +1,6 @@
 ---
 title: Elite
-subtitle: macOS Native Edition — Version 2.1
+subtitle: macOS Native Edition — Version 2.2
 cover: ../03_hires_combat.png
 cover_alt: Pirates ahead in the Hi-Res vector display
 palette: 212121 616161 EEEEEE
@@ -23,7 +23,7 @@ The **Disc Edition** added more ships, docking computers, missions, and the trad
 
 This macOS Native Edition is reconstructed from Mark Moxon’s documented disassembly of the original 6502 code (`elite.bbcelite.com`). The galaxy and market generators reproduce the original seeds and tables exactly, so Lave, Diso, Leesti, and Zaonce are all where they should be, with their original descriptions.
 
-Version 2.1 pairs that authentic simulation with a full **Hi-Res dashboard** (full-word labels, tenths-marked bars, `ECM`, `SAFE`, and `DOCK` lamps, and a solid 3D perspective scanner with shadows), full-width trading and equipment tables, shaded title-screen models, a turning planet on Data on System, your Cobra Mk III beside Commander Status, smooth **60 fps** timing, and full controller support with rumble.
+Version 2.2 pairs that authentic simulation with a full **Hi-Res dashboard** (full-word labels, tenths-marked bars, `ECM`, `SAFE`, and `DOCK` lamps, and a solid 3D perspective scanner with shadows), full-width trading and equipment tables, shaded title-screen models, a turning planet on Data on System, your Cobra Mk III beside Commander Status, smooth **60 fps** timing, and full controller support with rumble.
 
 \pagebreak
 
@@ -162,7 +162,7 @@ On the Buy, Sell, and Equip screens and the Commander catalogue, **↑** and **�
 
 ## Xbox and PlayStation Controllers
 
-Connect a DualSense or Xbox controller by Bluetooth or USB before or during play; a banner confirms it. If a controller disconnects mid-flight, the keyboard always stays active so you can continue flying immediately.
+Connect a DualSense or Xbox controller by Bluetooth or USB before or during play; a banner confirms it. If a controller disconnects mid-flight, the game pauses; press **Space** to carry on with the keyboard, or reconnect the controller first.
 
 | Control | In Flight | In Menus |
 |---|---|---|
