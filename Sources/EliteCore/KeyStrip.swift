@@ -46,9 +46,8 @@ public enum FunctionKeyStrip {
         return Rect(strip.x + margin + Double(i) * (bw + gap), strip.y + 6 * s, bw, strip.h - 12 * s)
     }
 
-    /// Button under a point in 1024-wide logical coordinates (the strip starts at y = 992).
-    public static func button(atX lx: Double, y ly: Double) -> Int? {
-        let strip = Rect(0, 992, 1024, height)
+    /// Button under a point, for a strip drawn in `strip`.
+    public static func button(atX lx: Double, y ly: Double, in strip: Rect) -> Int? {
         for i in 0 ..< count {
             let r = buttonRect(strip, i)
             if lx >= r.x && lx < r.right && ly >= r.y && ly < r.bottom { return i }

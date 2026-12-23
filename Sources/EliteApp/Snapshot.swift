@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 /// Renders scripted moments of the game to PNG files without opening a window
 /// (`Elite --snapshot <dir>`), for the README and the user guide.
 enum Snapshot {
-    static let size = CGSize(width: 1024, height: 992 + FunctionKeyStrip.height)
+    static let size = CGSize(width: 1024, height: 832)
 
     static func render(_ game: EliteGame, scale: CGFloat = 2) -> CGImage? {
         let w = Int(size.width * scale), h = Int(size.height * scale)

@@ -5,21 +5,32 @@ import EliteCore
 /// version used. The context must be flipped (y down), in window points.
 final class CGCanvas: Canvas {
     let ctx: CGContext
-    init(_ ctx: CGContext) { self.ctx = ctx }
+    /// The picture is widened about `stretchFrom` to the BBC screen's proportions. Everything
+    /// drawn is widened, circles too, as on the BBC's own screen; only text keeps its own proportions.
+    private let stretch: Double, stretchFrom: Double
+
+    init(_ ctx: CGContext, stretch: Double = 1, from x: Double = 0) {
+        self.ctx = ctx
+        self.stretch = stretch
+        stretchFrom = x
+    }
+
+    private func wx(_ x: Double) -> Double { stretchFrom + (x - stretchFrom) * stretch }
+    private func cg(_ p: Pt) -> CGPoint { CGPoint(x: wx(p.x), y: p.y) }
 
     static func color(_ c: RGB, _ a: CGFloat = 1) -> CGColor {
         CGColor(srgbRed: CGFloat(c.r) / 255, green: CGFloat(c.g) / 255, blue: CGFloat(c.b) / 255, alpha: a)
     }
 
-    private func cg(_ r: Rect) -> CGRect { CGRect(x: r.x, y: r.y, width: r.w, height: r.h) }
+    private func cg(_ r: Rect) -> CGRect { CGRect(x: wx(r.x), y: r.y, width: r.w * stretch, height: r.h) }
 
     func line(_ a: Pt, _ b: Pt, width: Double, color: RGB) {
         ctx.setStrokeColor(CGCanvas.color(color))
         ctx.setLineWidth(width)
         ctx.setLineCap(.round)
         ctx.beginPath()
-        ctx.move(to: CGPoint(x: a.x, y: a.y))
-        ctx.addLine(to: CGPoint(x: b.x, y: b.y))
+        ctx.move(to: cg(a))
+        ctx.addLine(to: cg(b))
         ctx.strokePath()
     }
 
@@ -51,22 +62,22 @@ final class CGCanvas: Canvas {
     func fillCircle(_ c: Pt, radius: Double, color: RGB) {
         guard radius > 0 else { return }
         ctx.setFillColor(CGCanvas.color(color))
-        ctx.fillEllipse(in: CGRect(x: c.x - radius, y: c.y - radius, width: 2 * radius, height: 2 * radius))
+        ctx.fillEllipse(in: cg(Rect(c.x - radius, c.y - radius, 2 * radius, 2 * radius)))
     }
 
     func strokeCircle(_ c: Pt, radius: Double, width: Double, color: RGB) {
         guard radius > 0 else { return }
         ctx.setStrokeColor(CGCanvas.color(color))
         ctx.setLineWidth(width)
-        ctx.strokeEllipse(in: CGRect(x: c.x - radius, y: c.y - radius, width: 2 * radius, height: 2 * radius))
+        ctx.strokeEllipse(in: cg(Rect(c.x - radius, c.y - radius, 2 * radius, 2 * radius)))
     }
 
     func fillPolygon(_ pts: [Pt], color: RGB) {
         guard pts.count >= 3 else { return }
         ctx.setFillColor(CGCanvas.color(color))
         ctx.beginPath()
-        ctx.move(to: CGPoint(x: pts[0].x, y: pts[0].y))
-        for p in pts.dropFirst() { ctx.addLine(to: CGPoint(x: p.x, y: p.y)) }
+        ctx.move(to: cg(pts[0]))
+        for p in pts.dropFirst() { ctx.addLine(to: cg(p)) }
         ctx.closePath()
         ctx.fillPath()
     }
@@ -78,6 +89,8 @@ final class CGCanvas: Canvas {
                                  locations: stops.map { CGFloat($0.0) }) else { return }
         let disc = CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)
         ctx.saveGState()
+        ctx.translateBy(x: stretchFrom * (1 - stretch), y: 0)
+        ctx.scaleBy(x: stretch, y: 1)
         ctx.addEllipse(in: disc)
         ctx.clip()
         // From the focus out to a circle that just covers the disc, so the rim gets the last colour.
@@ -106,17 +119,18 @@ final class CGCanvas: Canvas {
                                                     .foregroundColor: NSColor(cgColor: CGCanvas.color(color)) ?? .white]
         let str = NSAttributedString(string: s, attributes: attrs)
         let sz = str.size()
+        let ax = wx(p.x)
         let origin: CGPoint
         switch align {
-        case .leftTop: origin = CGPoint(x: p.x, y: p.y)
-        case .centerTop: origin = CGPoint(x: p.x - sz.width / 2, y: p.y)
-        case .centerCenter: origin = CGPoint(x: p.x - sz.width / 2, y: p.y - sz.height / 2)
+        case .leftTop: origin = CGPoint(x: ax, y: p.y)
+        case .centerTop: origin = CGPoint(x: ax - sz.width / 2, y: p.y)
+        case .centerCenter: origin = CGPoint(x: ax - sz.width / 2, y: p.y - sz.height / 2)
         }
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
         str.draw(at: origin)
         NSGraphicsContext.restoreGraphicsState()
-        return Rect(origin.x, origin.y, sz.width, sz.height)
+        return Rect(stretchFrom + (origin.x - stretchFrom) / stretch, origin.y, sz.width / stretch, sz.height)
     }
 
     func pushClip(_ r: Rect) {
@@ -130,19 +144,26 @@ final class CGCanvas: Canvas {
 /// Draws one whole frame: the game picture (Hi-Res vectors, or the BBC screen as an image)
 /// and the function-key strip, letterboxed into `size` as the Rust version laid it out.
 enum Frame {
+    /// The BBC's 256 x 248 screen was 32 of the usual 40 columns and 31 of the 32 rows, so with a full
+    /// screen shown at 4:3 it is 1.1 times as wide as it is high: a fifteenth wider than square pixels.
+    static let stretch = 16.0 / 15.0
+
     struct Layout {
-        var scale: Double, ox: Double, oy: Double
-        var game: Rect, strip: Rect
+        /// `game` is the picture before widening, as the core draws it; `picture` is where it shows.
+        var game: Rect, picture: Rect, strip: Rect
     }
 
+    /// The standard 1024 x 832 frame fitted to the window: the picture in the middle of the
+    /// 1024 x 768 area with black bars beside it, over the key strip.
     static func layout(_ size: CGSize, showStrip: Bool) -> Layout {
         let stripH = showStrip ? FunctionKeyStrip.height : 0
-        let lw = 1024.0, lh = 992.0 + stripH
-        let scale = max(min(size.width / lw, size.height / lh), 0.1)
-        let ox = (size.width - lw * scale) * 0.5, oy = (size.height - lh * scale) * 0.5
-        return Layout(scale: scale, ox: ox, oy: oy,
-                      game: Rect(ox, oy, 1024 * scale, 992 * scale),
-                      strip: Rect(ox, oy + 992 * scale, 1024 * scale, stripH * scale))
+        let lw = 1024.0, lh = 768.0
+        let scale = max(min(size.width / lw, size.height / (lh + stripH)), 0.1)
+        let ox = (size.width - lw * scale) / 2, oy = (size.height - (lh + stripH) * scale) / 2
+        let h = lh * scale, w = h * 1024 / 992
+        let px = ox + (lw * scale - w * stretch) / 2
+        return Layout(game: Rect(px, oy, w, h), picture: Rect(px, oy, w * stretch, h),
+                      strip: Rect(ox, oy + h, lw * scale, stripH * scale))
     }
 
     static func bbcImage(_ r: Renderer) -> CGImage? {
@@ -159,19 +180,22 @@ enum Frame {
         ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1))
         ctx.fill(CGRect(origin: .zero, size: size))
         let l = layout(size, showStrip: game.showKeyStrip)
-        let canvas = CGCanvas(ctx)
-        game.render(canvas: canvas, gameRect: l.game)
+        let picture = CGRect(x: l.picture.x, y: l.picture.y, width: l.picture.w, height: l.picture.h)
+        ctx.saveGState()
+        ctx.clip(to: picture)
+        game.render(canvas: CGCanvas(ctx, stretch: stretch, from: l.game.x), gameRect: l.game)
+        ctx.restoreGState()
         if !game.renderer.hiresMode, let img = bbcImage(game.renderer) {
             // The image is the right way up in a flipped context only if drawn upside down.
             ctx.saveGState()
             ctx.interpolationQuality = .medium
-            ctx.translateBy(x: l.game.x, y: l.game.bottom)
+            ctx.translateBy(x: l.picture.x, y: l.picture.bottom)
             ctx.scaleBy(x: 1, y: -1)
-            ctx.draw(img, in: CGRect(x: 0, y: 0, width: l.game.w, height: l.game.h))
+            ctx.draw(img, in: CGRect(x: 0, y: 0, width: l.picture.w, height: l.picture.h))
             ctx.restoreGState()
         }
         if game.showKeyStrip {
-            FunctionKeyStrip.render(canvas, rect: l.strip, scale: l.scale, docked: game.docked,
+            FunctionKeyStrip.render(CGCanvas(ctx), rect: l.strip, scale: l.strip.w / 1024, docked: game.docked,
                                     screen: game.screenMode, view: game.viewDir,
                                     hires: game.renderer.hiresMode, hover: game.hoverStripButton)
         }

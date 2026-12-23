@@ -1,4 +1,5 @@
 import AppKit
+import BBCAppShell
 import BBCController
 import EliteCore
 import QuartzCore
@@ -91,19 +92,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
-        let size = NSSize(width: 1024, height: 992 + FunctionKeyStrip.height)
-        window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable],
-                          backing: .buffered, defer: false)
-        window.title = "Elite"
-        window.collectionBehavior = [.fullScreenPrimary]
-        window.contentMinSize = NSSize(width: 512, height: 528)
-        window.backgroundColor = .black
-        window.colorSpace = .sRGB
-        window.delegate = self
-        window.acceptsMouseMovedEvents = true
-        window.center()
+        // The collection's standard frame: a 1024 x 768 picture over the 64-high key strip
+        window = BBCAppShell.makeWindow(BBCWindowConfig(title: "Elite"), delegate: self)
 
-        view = GameView(frame: NSRect(origin: .zero, size: size))
+        view = GameView(frame: NSRect(origin: .zero, size: window.contentLayoutRect.size))
         view.app = self
         view.autoresizingMask = [.width, .height]
         window.contentView = view
@@ -185,17 +177,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if let k = KeyMap.key(e) { game.heldKeys.remove(k) }
     }
 
-    private func logical(_ p: CGPoint) -> (Double, Double) {
-        let l = Frame.layout(view.bounds.size, showStrip: game.showKeyStrip)
-        return ((p.x - l.ox) / l.scale, (p.y - l.oy) / l.scale)
+    private func stripButton(_ p: CGPoint) -> Int? {
+        guard game.showKeyStrip else { return nil }
+        return FunctionKeyStrip.button(atX: p.x, y: p.y, in: Frame.layout(view.bounds.size, showStrip: true).strip)
     }
 
     func mouseMoved(_ p: CGPoint?) {
-        var hover: Int?
-        if let p, game.showKeyStrip {
-            let (lx, ly) = logical(p)
-            hover = FunctionKeyStrip.button(atX: lx, y: ly)
-        }
+        let hover = p.flatMap(stripButton)
         if hover != game.hoverStripButton {
             game.hoverStripButton = hover
             (hover != nil ? NSCursor.pointingHand : NSCursor.arrow).set()
@@ -203,9 +191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func mouseDown(_ p: CGPoint) {
-        guard game.showKeyStrip else { return }
-        let (lx, ly) = logical(p)
-        if let i = FunctionKeyStrip.button(atX: lx, y: ly) { clicks.append(i) }
+        if let i = stripButton(p) { clicks.append(i) }
     }
 
     // MARK: Frame loop
