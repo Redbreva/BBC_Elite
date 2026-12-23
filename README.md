@@ -1,4 +1,4 @@
-# Elite (macOS Native Edition) — v2.2
+# Elite (macOS Native Edition) — v2.3
 
 A standalone, native macOS recreation of **Ian Bell and David Braben's *Elite*** in its **1984 Acornsoft BBC Model B Disc Edition**, built in Swift with **AppKit**, **AVFoundation**, **GameController** and **CoreHaptics**: zero external dependencies, a 2.4 MB app.
 
@@ -32,14 +32,24 @@ The game is a reconstruction based on Mark Moxon's fully documented disassembly 
 
 | Release | What | Files |
 |---|---|---|
-| **v2.2** | Pause in flight, controller pause and a new icon (this code) | `Elite-v2.2-macOS-arm64.dmg` / `.zip` |
+| **v2.3** | Standard window, the BBC's own proportions and a remembered display (this code) | `Elite-v2.3-macOS-arm64.dmg` / `.zip` |
+| **v2.2** | Pause in flight, controller pause and a new icon | `Elite-v2.2-macOS-arm64.dmg` / `.zip` |
 | **v2.1** | New Hi-Res dashboard and screens | `Elite-v2.1-macOS-arm64.dmg` / `.zip` |
 | **v2.0** | First native Swift app | `Elite-v2.0-macOS-arm64.dmg` / `.zip` |
 | **v1.0** | The earlier Python and Rust versions | `Elite-v1.0.0-macOS.zip` |
 
 Both are on the [Releases](../../releases) page. The app is ad hoc signed, not notarised: the first time, right-click **Elite.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
 
-## What's New in v2.2
+## What's New in v2.3
+
+- **The window matches the other games in the series**: it opens at the same size, larger on a big screen, keeps its shape and stops shrinking at 640 × 520.
+- **The game remembers your display**: it starts in the BBC picture the first time, then in whichever you last chose with `F12`.
+- **The picture has the BBC's own proportions**: about 7% wider for its height, as it was on a 4:3 screen, with black bars at the sides. Hi-Res text keeps its normal shape.
+- **Updated gallery**, showing the new shape.
+
+The game is unchanged.
+
+## What Was New in v2.2
 
 - **Pause in flight**: `Cmd+P`, or **Game › Pause / Resume**, stops the flight; `Space` (or `A` / `Cross` on a controller) carries on.
 - **Losing the controller pauses the game** in flight, and a message says when it is back.
@@ -68,7 +78,7 @@ The BBC display is unchanged, and the scripted 1,900-frame proof game still runs
 
 - **Two Display Modes (`F12`)**:
   - **BBC split screen**: the 256×192 Mode 4 space view over the Mode 5 dashboard (3D scanner with height stalks, compass, shields, fuel, temperatures, altitude, speed, roll and pitch bars, energy banks and missiles), with CRT scanlines and **Classic / Green / Amber** phosphor.
-  - **Hi-Res**: the same game redrawn at 1024×992 with smooth lines, larger text, a labelled dashboard with a solid 3D scanner, solid shaded ships on the title page, and full-width trading screens.
+  - **Hi-Res**: the same game redrawn with smooth lines, larger text, a labelled dashboard with a solid 3D scanner, solid shaded ships on the title page, and full-width trading screens.
 - **The Galaxy**: all 8 galaxies of 256 systems from the original seeds, with economies, governments, tech levels and "goat soup" descriptions, and markets with live station stock.
 - **31 Ships**: Coriolis and Dodo stations, Cobra Mk III and Mk I, Viper, Python, Boa, Anaconda, Fer-de-Lance, Asp Mk II, Sidewinder, Mamba, Krait, Adder, Gecko, Moray, Worm, Wolf Mk II, Constrictor, Cougar, Thargoid, Thargon, shuttle, transporter, missile, asteroids, boulders, splinters, cargo canisters, alloy plates and escape capsules.
 - **Combat and Equipment**: pulse, beam, military and mining lasers on four mounts; missiles with target lock; E.C.M.; energy bomb; fuel scoops; docking computer; escape capsule; galactic hyperdrive; torus jump drive.
@@ -121,7 +131,7 @@ It is built from `docs/guide/Elite_UserGuide.md` by `python3 docs/guide/build_gu
 open ~/Developer/Builds/BBC_Elite/Elite.app
 ```
 
-Everything is built outside the repository, in `~/Developer/Builds/BBC_Elite/` (set `ELITE_BUILD_DIR` to change it), so nothing is built inside iCloud Drive. `./package_release.sh 2.2` builds the release `.dmg` and `.zip` in `dist/` there. `EliteApp --snapshot <dir>` renders the gallery screenshots above, and `EliteApp --trace <dir>` writes the scripted game and galaxy logs used to check the Swift version against Rust.
+Everything is built outside the repository, in `~/Developer/Builds/BBC_Elite/` (set `ELITE_BUILD_DIR` to change it), so nothing is built inside iCloud Drive. `./package_release.sh 2.3` builds the release `.dmg` and `.zip` in `dist/` there. `EliteApp --snapshot <dir>` renders the gallery screenshots above, and `EliteApp --trace <dir>` writes the scripted game and galaxy logs used to check the Swift version against Rust.
 
 The v1.0 Python and Rust source is kept at the [`v1.0.0`](../../tree/v1.0.0) tag.
 

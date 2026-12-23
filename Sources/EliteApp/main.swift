@@ -82,10 +82,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var keyQueue: [(Key, Bool)] = []
     private var clicks: [Int] = []
 
+    private var savedHires = false
+
     override init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         game = EliteGame(savesDir: support.appendingPathComponent("Elite/saves"))
         super.init()
+        // Classic the first time the game is run, then the display last chosen
+        game.renderer.hiresMode = UserDefaults.standard.bool(forKey: "hiresMode")
+        savedHires = game.renderer.hiresMode
         game.onSound = { [weak self] in self?.audio.play($0) }
         game.onRumble = { [weak self] lo, hi, ms in self?.pad.rumble(low: lo, high: hi, ms: ms) }
     }
@@ -236,6 +241,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         for (k, shift) in keys { game.handleKey(k, shift: shift) }
         for i in clicks { game.triggerFunctionKey(i) }
         clicks.removeAll()
+        if game.renderer.hiresMode != savedHires {
+            savedHires = game.renderer.hiresMode
+            UserDefaults.standard.set(savedHires, forKey: "hiresMode")
+        }
         if !game.paused { controllerSession.clearPauseBanner() }
         game.update(dt: dt)
     }

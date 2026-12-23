@@ -1,6 +1,6 @@
 ---
 title: Elite
-subtitle: macOS Native Edition — Version 2.2
+subtitle: macOS Native Edition — Version 2.3
 cover: ../03_hires_combat.png
 cover_alt: Pirates ahead in the Hi-Res vector display
 palette: 212121 616161 EEEEEE
@@ -23,7 +23,7 @@ The **Disc Edition** added more ships, docking computers, missions, and the trad
 
 This macOS Native Edition is reconstructed from Mark Moxon’s documented disassembly of the original 6502 code (`elite.bbcelite.com`). The galaxy and market generators reproduce the original seeds and tables exactly, so Lave, Diso, Leesti, and Zaonce are all where they should be, with their original descriptions.
 
-Version 2.2 pairs that authentic simulation with a full **Hi-Res dashboard** (full-word labels, tenths-marked bars, `ECM`, `SAFE`, and `DOCK` lamps, and a solid 3D perspective scanner with shadows), full-width trading and equipment tables, shaded title-screen models, a turning planet on Data on System, your Cobra Mk III beside Commander Status, smooth **60 fps** timing, and full controller support with rumble.
+It pairs that authentic simulation with a full **Hi-Res dashboard** (full-word labels, tenths-marked bars, `ECM`, `SAFE`, and `DOCK` lamps, and a solid 3D perspective scanner with shadows), full-width trading and equipment tables, shaded title-screen models, a turning planet on Data on System, your Cobra Mk III beside Commander Status, smooth **60 fps** timing, and full controller support with rumble.
 
 \pagebreak
 
@@ -110,7 +110,7 @@ Firing on the space station, traders, or the police makes you an offender, and p
 
 # The Screen & Function Keys
 
-The window shows the game with the **red bevelled function-key strip** underneath. The first four keys change between docked and in flight, and every button can be clicked as well as pressed. The key for the screen you are on is blue, and so is **F12** while Hi-Res is on. Resize the window freely (the picture keeps its shape) or press **⌘⌃F** for full screen. Press **`** (the key left of 1) to hide or show the strip.
+The window shows the game with the **red bevelled function-key strip** underneath. The first four keys change between docked and in flight, and every button can be clicked as well as pressed. The key for the screen you are on is blue, and so is **F12** while Hi-Res is on. Resize the window freely (it keeps its shape, with black bars beside the picture as the BBC’s screen was narrower than usual) or press **⌘⌃F** for full screen. Press **`** (the key left of 1) to hide or show the strip.
 
 The game opens on the title page with the ships of Elite turning past. Press **Space** to launch as Commander Jameson, or **Y** to load a saved Commander.
 
@@ -187,10 +187,10 @@ The controller rumbles when you are hit, when you destroy a ship, when you fire 
 
 ## BBC Mode and Hi-Res
 
-**F12** switches between the two displays at any time:
+**F12** switches between the two displays at any time. The first time you play, the game starts in the BBC picture; after that it starts in whichever you used last:
 
 - **BBC Mode** reproduces the original screen: a 256 × 192 Mode 4 space view above a Mode 5 four-colour dashboard, drawn with CRT scanlines. Choose **Classic**, **Green**, or **Amber** phosphor from the **View** menu or the Ship Lab.
-- **Hi-Res** redraws everything as smooth vectors and text at 1024 × 992. Its dashboard spells out every reading (`FORE SHIELD`, `FUEL`, `CABIN TEMP`, `SPEED`, `ROLL`, `DIVE/CLIMB`, `ENERGY 1`–`4`) on bars marked in tenths, with `ECM`, `SAFE`, and `DOCK` lamps and a compass that shows whether it points to the station or the planet. Its scanner is a solid perspective platform with shadows under every ship. The title page shows shaded 3D models, and Data on System shows the planet turning.
+- **Hi-Res** redraws everything as smooth vectors and text. Its dashboard spells out every reading (`FORE SHIELD`, `FUEL`, `CABIN TEMP`, `SPEED`, `ROLL`, `DIVE/CLIMB`, `ENERGY 1`–`4`) on bars marked in tenths, with `ECM`, `SAFE`, and `DOCK` lamps and a compass that shows whether it points to the station or the planet. Its scanner is a solid perspective platform with shadows under every ship. The title page shows shaded 3D models, and Data on System shows the planet turning.
 
 | ![BBC Mode](../04_bbc_combat.png) | ![Hi-Res](../03_hires_combat.png) | ![Amber Phosphor](../05_bbc_amber.png) |
 |---|---|---|
